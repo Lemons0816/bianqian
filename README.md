@@ -19,7 +19,7 @@
 | 端 | 形态 | 说明 |
 | --- | --- | --- |
 | Windows 桌面 | Electron 应用（安装版 / 便携版，v1.2.4） | 悬浮小窗、贴边吸附、托盘、通知提醒、独立设置窗口 |
-| 网页 / PWA | 纯静态站点，部署于 Cloudflare Pages | iPhone / 安卓通用，可添加到主屏幕，离线可看；自定义域 `bianqian.dpdns.org` |
+| 网页 / PWA | 纯静态站点，部署于 Cloudflare Pages | iPhone / 安卓通用，可添加到主屏幕，离线可看；访问地址 `bianqian-adv.pages.dev` |
 | 小米手环 9 Pro | Xiaomi Vela 快应用（rpk） | 336×480，离线优先本地存储，联网后自动同步 |
 
 云端为 Supabase（Auth + Postgres + Realtime）。前端只内置公开密钥，靠 RLS 行级权限保证每人只能读写自己的数据；设置与账号凭据都留在本机。
