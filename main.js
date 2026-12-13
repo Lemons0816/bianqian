@@ -781,9 +781,18 @@ function checkForUpdates(silent) {
       const latest = String(info.tag_name || '').replace(/^v/i, '');
       if (!latest) throw new Error('未获取到版本号');
       if (compareVersion(latest, cur) > 0) {
-        // 优先取安装版直链，找不到则回退到 Release 页面
+        // 按当前运行形态选对应的包：便携版下便携包，安装版 / 开发运行下安装包。
+        // 便携版单文件运行时会注入 PORTABLE_EXECUTABLE_DIR；以此区分，避免便携版用户
+        // 被引导下载安装版（反之亦然）。
+        const isPortableRun = !!process.env.PORTABLE_EXECUTABLE_DIR;
         const assets = info.assets || [];
-        const asset = assets.find(a => /安装版|setup/i.test(a.name) && !/便携|portable/i.test(a.name)) || assets[0];
+        const isPortableAsset = (a) => /便携|portable/i.test(a.name);
+        const isSetupAsset = (a) => /安装|setup/i.test(a.name) && !isPortableAsset(a);
+
+        let asset = assets.find(isPortableRun ? isPortableAsset : isSetupAsset);
+        // 找不到对应形态时，回退到另一种形态，再回退到第一个 asset
+        if (!asset) asset = assets.find(isPortableRun ? isSetupAsset : isPortableAsset);
+        if (!asset) asset = assets[0];
         const dl = asset ? asset.browser_download_url : info.html_url;
         const firstLine = (info.body || '').trim().split('\n')[0] || '';
         try {
