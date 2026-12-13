@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:" />
+  <title>便签设置</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --side: #fbfcfd; --card: #ffffff; --text: #1d2026; --dim: #6b7280;
+      --line: #e5e7eb; --hover: #f1f3f6; --accent: #2563eb; --soft: rgba(37, 99, 235, .10);
+      --danger: #e5484d; --shadow: 0 8px 24px -12px rgba(20, 24, 34, .28);
+    }
+    body[data-theme='slate'] {
+      --bg: #17191e; --side: #1b1d23; --card: #22252c; --text: #f2f3f5; --dim: #9aa0aa;
+      --line: #363a44; --hover: #2c3038; --accent: #5aa0e6; --soft: rgba(90, 160, 230, .14);
+      --shadow: 0 8px 24px -12px rgba(0, 0, 0, .6);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font: 13px/1.5 "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      -webkit-user-select: none; user-select: none;
+    }
+    .app { display: flex; height: 100%; }
+
+    /* ---------------- 左侧导航 ---------------- */
+    .sidebar {
+      width: 186px; flex: none; display: flex; flex-direction: column;
+      background: var(--side); border-right: 1px solid var(--line); padding: 14px 10px 10px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 9px;
+      padding: 4px 9px 16px; font-size: 14px; font-weight: 800; letter-spacing: .3px;
+    }
+    .brand .logo {
+      width: 24px; height: 24px; border-radius: 7px; flex: none;
+      background: var(--accent); color: #fff; display: grid; place-items: center;
+      font-size: 13px; font-weight: 800;
+    }
+    .nav-group {
+      font-size: 10px; font-weight: 800; letter-spacing: 1.1px; color: var(--dim);
+      padding: 12px 10px 5px; text-transform: uppercase;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px;
+      border-radius: 8px; color: var(--dim); cursor: pointer; font-size: 12.5px;
+      position: relative; transition: background .12s, color .12s;
+    }
+    .nav-item + .nav-item { margin-top: 2px; }
+    .nav-item svg { width: 15px; height: 15px; flex: none; }
+    .nav-item:hover { background: var(--hover); color: var(--text); }
+    .nav-item.active { background: var(--soft); color: var(--accent); font-weight: 700; }
+    .nav-item.active::before {
+      content: ""; position: absolute; left: 0; top: 8px; bottom: 8px;
+      width: 3px; border-radius: 3px; background: var(--accent);
+    }
+    .side-foot { margin-top: auto; padding: 8px 10px 2px; font-size: 10.5px; color: var(--dim); }
+
+    /* ---------------- 右侧内容 ---------------- */
+    .content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      height: 54px; flex: none; display: flex; align-items: center; gap: 10px;
+      padding: 0 22px; border-bottom: 1px solid var(--line); background: var(--card);
+    }
+    .topbar h1 { margin: 0; font-size: 15px; font-weight: 800; }
+    .topbar .ver { margin-left: auto; font-size: 11px; color: var(--dim); }
+    .pane { flex: 1; overflow-y: auto; padding: 16px 22px 28px; }
+    .pane::-webkit-scrollbar { width: 8px; }
+    .pane::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fade .16s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .panel-lead { font-size: 11.5px; color: var(--dim); margin: 0 0 12px 2px; }
+
+    section {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      margin-bottom: 12px; padding: 6px 16px 12px; box-shadow: var(--shadow);
+    }
+    section > h2 {
+      margin: 10px 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 1px;
+      color: var(--dim); text-transform: uppercase;
+    }
+    .row {
+      display: flex; align-items: center; gap: 10px; min-height: 38px;
+      padding: 5px 0; border-top: 1px solid var(--line);
+    }
+    .row:first-of-type { border-top: none; }
+    .row .label { flex: 1; min-width: 0; }
+    .row .label small { display: block; color: var(--dim); font-size: 10.5px; font-weight: 400; }
+    .row select, .row input[type='text'], .row input[type='number'], .row input[type='password'] {
+      width: 150px; height: 30px; padding: 0 8px; font: inherit; font-size: 12px;
+      color: var(--text); background: var(--hover); border: 1px solid var(--line);
+      border-radius: 7px; outline: none; user-select: text;
+    }
+    .row select:focus, .row input:focus { border-color: var(--accent); }
+    .row input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+    .row .unit { color: var(--dim); font-size: 11px; }
+
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 2px; }
+    button.btn {
+      height: 30px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 600;
+      color: var(--text); background: var(--hover); border: 1px solid var(--line);
+      border-radius: 7px; cursor: pointer;
+    }
+    button.btn:hover { filter: brightness(1.06); }
+    button.btn:active { transform: translateY(1px); }
+    button.btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+    button.btn.danger { color: var(--danger); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px;
+      font-weight: 700; background: var(--hover); color: var(--dim);
+    }
+    .badge.on { background: rgba(54, 179, 126, .16); color: #2fa26e; }
+    .badge.off { background: rgba(229, 72, 77, .12); color: var(--danger); }
+    .hint { font-size: 11px; color: var(--dim); line-height: 1.6; padding: 4px 0 2px; }
+    .acct-list { padding: 2px 0 4px; }
+    .acct-item {
+      display: flex; align-items: center; gap: 8px; min-height: 38px;
+      padding: 5px 0; border-top: 1px solid var(--line);
+    }
+    .acct-item:first-child { border-top: none; }
+    .acct-mail { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acct-tag { font-size: 10px; font-weight: 800; color: #2fa26e; flex: none; }
+    .acct-empty { font-size: 11px; color: var(--dim); padding: 6px 0; }
+    button.btn.tiny { height: 26px; padding: 0 9px; font-size: 11px; }
+    button.btn.tiny:disabled { opacity: .55; cursor: default; }
+    .sql {
+      margin-top: 6px; padding: 8px 10px; font: 11px/1.55 Consolas, monospace;
+      background: var(--hover); border: 1px solid var(--line); border-radius: 7px;
+      color: var(--text); white-space: pre-wrap; user-select: text;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+      padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      background: #2b3038; color: #fff; opacity: 0; pointer-events: none;
+      transition: opacity .2s; box-shadow: 0 6px 18px rgba(0,0,0,.2);
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body data-theme="lemon">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo">便</span><span>便签设置</span></div>
+
+      <div class="nav-group">偏好</div>
+      <div class="nav-item active" data-pane="appearance">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.2"/></svg>外观</div>
+      <div class="nav-item" data-pane="behavior">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="2" fill="var(--side)"/><circle cx="10" cy="11" r="2" fill="var(--side)"/></svg>行为</div>
+      <div class="nav-item" data-pane="reminder">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 11h8l-1-2V6a3 3 0 0 0-6 0v3z"/><path d="M6.5 13a1.5 1.5 0 0 0 3 0"/></svg>提醒</div>
+
+      <div class="nav-group">账户与数据</div>
+      <div class="nav-item" data-pane="account">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.5c0-2.2 2.2-3.6 5-3.6s5 1.4 5 3.6"/></svg>账户</div>
+      <div class="nav-item" data-pane="cloud">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 11.5a2.8 2.8 0 0 1 .3-5.6A3.8 3.8 0 0 1 11.7 6a2.4 2.4 0 0 1 .3 5.5z"/></svg>云同步</div>
+      <div class="nav-item" data-pane="data">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg>数据</div>
+
+      <div class="nav-group">其他</div>
+      <div class="nav-item" data-pane="about">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 5h.01"/></svg>关于</div>
+
+      <div class="side-foot">便签 <span id="version">v—</span></div>
+    </aside>
+
+    <div class="content">
+      <div class="topbar">
+        <h1 id="paneTitle">外观</h1>
+        <span class="badge" id="verBadge">—</span>
+        <span class="ver">设置仅保存在本机</span>
+      </div>
+
+      <div class="pane">
+        <!-- 外观 -->
+        <div class="panel active" data-pane="appearance">
+          <p class="panel-lead">调整便签的视觉样式，改动即时生效。</p>
+          <section>
+            <h2>外观</h2>
+            <div class="row"><div class="label">便签颜色</div>
+              <select data-key="theme" id="themeSel">
+                <option value="lemon">柠檬黄</option>
+                <option value="mint">薄荷绿</option>
+                <option value="sky">晴空蓝</option>
+                <option value="rose">樱花粉</option>
+                <option value="slate">暗夜灰</option>
+                <option value="paper">素雅白</option>
+              </select></div>
+            <div class="row"><div class="label">便签宽度</div>
+              <select data-key="width">
+                <option value="260">窄 (260px)</option><option value="300">标准 (300px)</option>
+                <option value="360">宽 (360px)</option>
+              </select></div>
+            <div class="row"><div class="label">不透明度</div>
+              <select data-key="opacity">
+                <option value="100">100%</option><option value="95">95%</option>
+                <option value="90">90%</option><option value="85">85%</option><option value="75">75%</option>
+              </select></div>
+            <div class="row"><div class="label">液态玻璃<small>毛玻璃质感的半透明背景</small></div>
+              <input type="checkbox" data-key="glass" /></div>
+            <div class="row"><div class="label">置顶显示</div>
+              <input type="checkbox" data-key="alwaysOnTop" /></div>
+          </section>
+        </div>
+
+        <!-- 行为 -->
+        <div class="panel" data-pane="behavior">
+          <p class="panel-lead">窗口吸附、自动隐藏与启动行为。</p>
+          <section>
+            <h2>行为</h2>
+            <div class="row"><div class="label">吸附位置</div>
+              <select data-key="dock">
+                <option value="top">吸附到顶部</option><option value="bottom">吸附到底部</option>
+                <option value="left">吸附到左侧</option><option value="right">吸附到右侧</option>
+                <option value="">不吸附（自由悬浮）</option>
+              </select></div>
+            <div class="row"><div class="label">固定显示<small>不自动收起</small></div>
+              <input type="checkbox" data-key="pinned" /></div>
+            <div class="row"><div class="label">折叠为标题栏</div>
+              <input type="checkbox" data-key="collapsed" /></div>
+            <div class="row"><div class="label">自动隐藏（吸附后）</div>
+              <input type="checkbox" data-key="autohide" /></div>
+            <div class="row"><div class="label">完成后自动下沉</div>
+              <input type="checkbox" data-key="sinkDone" /></div>
+            <div class="row"><div class="label">开机自动启动</div>
+              <input type="checkbox" data-key="autostart" /></div>
+          </section>
+        </div>
+
+        <!-- 提醒 -->
+        <div class="panel" data-pane="reminder">
+          <p class="panel-lead">未完成任务会通过 Windows 通知中心定时提示。</p>
+          <section>
+            <h2>提醒</h2>
+            <div class="row"><div class="label">未完成任务提醒<small>Windows 通知中心定时提示</small></div>
+              <input type="checkbox" data-key="remindUnfinished" /></div>
+            <div class="row"><div class="label">提醒频率</div>
+              <select data-key="remindInterval">
+                <option value="5">5 分钟</option><option value="10">10 分钟</option>
+                <option value="15">15 分钟</option><option value="30">30 分钟</option>
+                <option value="60">1 小时</option>
+              </select></div>
+            <div class="row"><div class="label">自定义间隔</div>
+              <input type="number" id="customMin" min="1" max="240" value="10" />
+              <span class="unit">分钟</span>
+              <button class="btn" data-action="customInterval">应用</button></div>
+          </section>
+        </div>
+
+        <!-- 账户 -->
+        <div class="panel" data-pane="account">
+          <p class="panel-lead">登录过的账号保存在本机，点一下即可切换，不用重新输密码。</p>
+          <section>
+            <h2>当前账号</h2>
+            <div class="row"><div class="label"><b id="currentAccount">未登录</b><small id="currentState">—</small></div></div>
+          </section>
+          <section>
+            <h2>本机账号</h2>
+            <div id="accountList" class="acct-list"><div class="acct-empty">还没有保存的账号</div></div>
+          </section>
+          <section>
+            <h2>添加账号</h2>
+            <div class="row"><div class="label">邮箱</div>
+              <input type="text" id="acctEmail" placeholder="you@example.com" autocomplete="username" /></div>
+            <div class="row"><div class="label">密码</div>
+              <input type="password" id="acctPass" placeholder="至少 6 位" autocomplete="current-password" /></div>
+            <div class="btns">
+              <button class="btn primary" data-action="accountLogin">登录</button>
+              <button class="btn" data-action="accountSignup">注册新账号</button>
+            </div>
+            <div class="hint">密码经 Windows 系统加密后只保存在本机，不会上传；点账号条目上的「移除」即可删除凭据。</div>
+          </section>
+        </div>
+
+        <!-- 云同步 -->
+        <div class="panel" data-pane="cloud">
+          <p class="panel-lead">只同步待办清单；以上所有偏好设置都保存在本机。</p>
+          <section>
+            <h2>云同步</h2>
+            <div class="row"><div class="label">云同步开关</div>
+              <input type="checkbox" data-key="cloudSync" /></div>
+            <div class="row"><div class="label">连接状态</div>
+              <span class="badge" id="cloudBadge">—</span></div>
+            <div class="row"><div class="label">实时推送</div>
+              <span class="badge" id="rtBadge">—</span></div>
+            <div class="hint" id="rtHint">两端登录同一个邮箱即可实时同步同一份清单。</div>
+            <div class="sql" id="sqlBox" style="display:none">do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'todos'
+  ) then
+    execute 'alter publication supabase_realtime add table public.todos';
+  end if;
+end $$;
+
+alter table public.todos replica identity full;</div>
+            <div class="btns">
+              <button class="btn" id="btnCopySql" data-action="copySql" style="display:none">复制 SQL</button>
+              <button class="btn" data-action="openDataDir">打开数据目录</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- 数据 -->
+        <div class="panel" data-pane="data">
+          <p class="panel-lead">清除类操作会同步删除云端对应数据，其他设备也会一起移除。</p>
+          <section>
+            <h2>数据</h2>
+            <div class="row"><div class="label">便签标题</div>
+              <input type="text" id="titleInput" maxlength="24" />
+              <button class="btn" data-action="rename">保存</button></div>
+            <div class="btns">
+              <button class="btn" data-action="clearDone">清除已完成</button>
+              <button class="btn danger" data-action="clearAll">清空全部事项</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- 关于 -->
+        <div class="panel" data-pane="about">
+          <p class="panel-lead">在右键菜单或托盘里改的开关，会实时同步到本页显示。</p>
+          <section>
+            <h2>关于</h2>
+            <div class="row"><div class="label">版本</div><span class="badge" id="verBadge2">—</span></div>
+            <div class="btns">
+              <button class="btn" data-action="checkUpdate">检查更新…</button>
+              <button class="btn" data-action="about">关于便签…</button>
+              <button class="btn" data-action="refresh">刷新当前状态</button>
+              <button class="btn" data-action="resetLoginGuide">重置首次登录提示</button>
+              <button class="btn danger" data-action="quit">退出便签</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="settings.js"></script>
+</body>
+</html>

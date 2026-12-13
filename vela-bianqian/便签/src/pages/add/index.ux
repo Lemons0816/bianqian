@@ -1,0 +1,631 @@
+<template>
+  <div class="page {{tPage}}">
+    <div class="topbar">
+      <div class="back {{tCard}}" onclick="goBack"><text class="backText {{tText}}">‹</text></div>
+      <div class="titles">
+        <text class="clock {{tSub}}">{{clock}}</text>
+        <text class="title {{tText}}">新建待办</text>
+      </div>
+      <div class="confirmBtn" if="{{!kbHide}}" onclick="closeKb"><text class="confirmText">✓</text></div>
+      <div class="sideSpace" if="{{kbHide}}"></div>
+    </div>
+
+    <text class="label {{tSub}}">名称</text>
+    <div class="field {{tCard}} {{activeField === 'title' && !kbHide ? 'fieldActive' : ''}}" onclick="editField('title')">
+      <text class="fieldText {{tText}}" if="{{title || (activeField === 'title' && !kbHide)}}">{{titleShow}}</text>
+      <text class="fieldPh" else>名称，如 买牛奶</text>
+    </div>
+
+    <text class="label {{tSub}}">内容</text>
+    <div class="field {{tCard}} {{activeField === 'content' && !kbHide ? 'fieldActive' : ''}}" onclick="editField('content')">
+      <text class="fieldText {{tText}}" if="{{content || (activeField === 'content' && !kbHide)}}">{{contentShow}}</text>
+      <text class="fieldPh" else>内容（可选）</text>
+    </div>
+
+    <!-- 键盘升起时，其余表单收起，给键盘留空间 -->
+    <div class="formRest" if="{{kbHide}}">
+      <text class="label {{tSub}}">优先级</text>
+      <div class="prow">
+        <div class="pbtn {{p0}}" onclick="setPrio(0)"><text class="pbtnText">{{p0Text}}</text></div>
+        <div class="pbtn {{p1}}" onclick="setPrio(1)"><text class="pbtnText">{{p1Text}}</text></div>
+        <div class="pbtn {{p2}}" onclick="setPrio(2)"><text class="pbtnText">{{p2Text}}</text></div>
+      </div>
+
+      <text class="label {{tSub}}">截止日期</text>
+      <div class="drow">
+        <div class="dbtn {{d0}}" onclick="setDue(0)"><text class="dbtnText">{{d0Text}}</text></div>
+        <div class="dbtn {{d1}}" onclick="setDue(1)"><text class="dbtnText">{{d1Text}}</text></div>
+        <div class="dbtn {{d2}}" onclick="setDue(2)"><text class="dbtnText">{{d2Text}}</text></div>
+        <div class="dbtn {{d3}}" onclick="setDue(3)"><text class="dbtnText">{{d3Text}}</text></div>
+        <div class="dbtn {{d4}}" onclick="setDue(4)"><text class="dbtnText">{{d4Text}}</text></div>
+      </div>
+
+      <text class="msg">{{msg}}</text>
+      <div class="save" onclick="save"><text class="saveText">保存</text></div>
+    </div>
+
+    <!-- 26 键：顶部「中 / 候选 / 退格」+ 三行正圆键帽（对齐友商键盘） -->
+    <div class="kb" if="{{!kbHide}}">
+      <div class="fnRow">
+        <div class="roundBtn" @click="onKbBtn('lang')"><text class="roundTxt">{{lang === 'cn' ? '中' : 'En'}}</text></div>
+        <div class="candPill">
+          <text class="cval" if="{{cval}}" @click="onKbPushCval">{{cval}}</text>
+          <text class="cand" for="{{item in resultList}}" @click="onKbRsSelect(item)">{{item}}</text>
+          <text class="candQuickChar" if="{{!cval}}" for="{{item in quickList}}" @click="onKbRsSelect(item)">{{item}}</text>
+          <text class="candMore" if="{{allCand.length > 3 && !candExpanded}}" @click="toggleCandPanel">▶</text>
+        </div>
+        <div class="roundBtn" @click="onKbBtn('D')"><text class="roundTxt">×</text></div>
+      </div>
+
+      <!-- 点 ▶ 展开：列出全部候选字，点字直接上屏 -->
+      <div class="candPanel" if="{{candExpanded}}">
+        <text class="candPanelTip">全部候选 · 点字上屏</text>
+        <div class="candGrid">
+          <div class="candGridRow" if="{{candRow0.length > 0}}">
+            <div class="candItem" for="{{item in candRow0}}" @click="pickCand(item)"><text class="candItemText">{{item}}</text></div>
+          </div>
+          <div class="candGridRow" if="{{candRow1.length > 0}}">
+            <div class="candItem" for="{{item in candRow1}}" @click="pickCand(item)"><text class="candItemText">{{item}}</text></div>
+          </div>
+          <div class="candGridRow" if="{{candRow2.length > 0}}">
+            <div class="candItem" for="{{item in candRow2}}" @click="pickCand(item)"><text class="candItemText">{{item}}</text></div>
+          </div>
+        </div>
+        <div class="candPanelClose" @click="toggleCandPanel"><text class="candPanelCloseText">收起</text></div>
+      </div>
+
+      <!-- 设计稿：三行 10/9/8 密集正圆键帽，铺满屏幕下方 -->
+      <div class="keyboard" if="{{!candExpanded}}">
+        <div class="krow">
+          <div class="key" for="{{item in fullRow1}}" @click="onKbSelect(item)"><text class="keyText">{{item}}</text></div>
+        </div>
+        <div class="krow">
+          <div class="key" for="{{item in fullRow2}}" @click="onKbSelect(item)"><text class="keyText">{{item}}</text></div>
+        </div>
+        <div class="krow">
+          <div class="key" for="{{item in fullRow3}}" @click="onKbSelect(item)"><text class="keyText">{{item}}</text></div>
+          <div class="key keyFn" @click="onKbBtn('space')"><text class="keyText keyFnText">空</text></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%; flex: 1; flex-direction: column;
+    background-color: #08090c; padding: 10px 16px 4px;
+  }
+  .topbar {
+    width: 100%; flex-direction: row; align-items: center;
+    padding: 2px 2px 9px; margin-bottom: 8px;
+  }
+  .back {
+    width: 36px; height: 36px; border-radius: 18px; background-color: #161b24;
+    border: 1px solid #232a36;
+    justify-content: center; align-items: center; margin-right: 12px;
+  }
+  .backText { font-size: 27px; color: #ffffff; }
+  .title { font-size: 25px; color: #eaf1ff; font-weight: 800; }
+
+  .label { width: 100%; font-size: 13px; color: #7d8695; margin-top: 8px; margin-bottom: 5px; }
+
+  .field {
+    width: 100%; min-height: 46px; border-radius: 13px;
+    background-color: #1c1c1c; border: 1px solid #1c2230; padding: 10px 13px;
+    justify-content: center;
+  }
+  .fieldActive { border: 2px solid #3b6fe0; background-color: #0e1626; }
+  .fieldText { width: 100%; font-size: 19px; color: #f2f4f8; lines: 2; }
+  .fieldPh { width: 100%; font-size: 17px; color: #98a2b3; }
+  .caret { color: #3b6fe0; font-size: 19px; }
+
+  .formRest { width: 100%; flex-direction: column; }
+
+  .prow { width: 100%; flex-direction: row; justify-content: space-between; }
+  .pbtn {
+    width: 94px; height: 38px; border-radius: 12px;
+    justify-content: center; align-items: center;
+  }
+  .pLowOff  { background-color: #142130; border: 1px solid #2f5680; }
+  .pLowOn   { background-color: #1d5fb8; border: 2px solid #9fcaff; }
+  .pMidOff  { background-color: #2a2113; border: 1px solid #775c25; }
+  .pMidOn   { background-color: #c07a10; border: 2px solid #ffd684; }
+  .pHighOff { background-color: #2b1719; border: 1px solid #7a353a; }
+  .pHighOn  { background-color: #c33a3a; border: 2px solid #ffaaaa; }
+  .pbtnText { font-size: 16px; color: #ffffff; font-weight: 700; }
+
+  .drow { width: 100%; flex-direction: row; justify-content: space-between; }
+  .dbtn {
+    width: 56px; height: 36px; border-radius: 11px;
+    justify-content: center; align-items: center;
+  }
+  .dOff { background-color: #161b24; border: 1px solid #2a3a52; }
+  .dOn  { background-color: #2f6fd0; border: 2px solid #a8ccff; }
+  .dbtnText { font-size: 13px; color: #f0f4fb; }
+
+  .msg { width: 100%; font-size: 14px; color: #e3b341; text-align: center; height: 20px; margin-top: 10px; }
+  .save {
+    width: 100%; height: 44px; border-radius: 13px;
+    background-color: #3b6fe0;
+    justify-content: center; align-items: center; margin-top: 12px;
+  }
+  .saveText { font-size: 20px; color: #ffffff; font-weight: 700; }
+
+  /* 完成条做成深色细条，与键盘黑底融合，不抢 26 键视觉 */
+  .doneBar {
+    width: 100%; height: 34px; flex-direction: row; align-items: center;
+    justify-content: space-between; margin-top: 4px;
+  }
+  .doneSide {
+    width: 48px; height: 34px; border-radius: 12px;
+    background-color: #1c1c1c; justify-content: center; align-items: center;
+  }
+  .doneSideText { color: #8f97a5; font-size: 20px; text-align: center; }
+  .doneMain {
+    flex: 1; height: 34px; border-radius: 12px; margin: 0 6px;
+    background-color: #1c1c1c; justify-content: center; align-items: center;
+  }
+  .doneText { font-size: 16px; color: #ffffff; font-weight: 700; }
+
+  /* 黑底铺满屏幕下半；三行键在黑底内均匀分布，下面不留空黑区 */
+  .kb {
+    width: 100%; flex: 1; flex-direction: column;
+    background-color: #000000; padding: 6px 2px 10px; margin-top: 2px;
+  }
+  /* 候选栏放大：按钮/候选字都加大，避免误触 */
+  .fnRow {
+    width: 100%; height: 42px; flex-direction: row; align-items: center;
+    padding: 0 2px; margin-bottom: 4px;
+  }
+  .roundBtn {
+    width: 38px; height: 38px; border-radius: 19px;
+    background-color: #1c1c1c; margin: 0 2px;
+    justify-content: center; align-items: center;
+  }
+  .roundTxt { color: #ffffff; font-size: 19px; text-align: center; }
+  .candPill {
+    flex: 1; height: 38px; border-radius: 19px;
+    background-color: #262626;
+    flex-direction: row; align-items: center; padding: 0 12px; margin: 0 2px;
+  }
+  .candQuick { color: #ffd684; font-size: 13px; margin-right: 9px; }
+  .cval { color: #6fa8ff; font-size: 17px; margin-right: 8px; }
+  .cand { color: #ffffff; font-size: 21px; margin-right: 16px; }
+  .candQuickChar { color: #cfd5df; font-size: 22px; margin-right: 18px; }
+  .candMore { color: #ffd684; font-size: 20px; }
+  /* 候选展开面板：铺满键盘区，网格列出全部候选字 */
+  .candPanel { width: 100%; flex: 1; flex-direction: column; background-color: #000000; padding: 6px 8px 8px; }
+  .candPanelTip { width: 100%; font-size: 15px; color: #9aa4b6; text-align: center; margin-bottom: 8px; }
+  .candGrid { width: 100%; flex: 1; flex-direction: column; }
+  /* 行必须像键盘 .krow 一样 flex:1，否则 Vela 会把格子压扁、文字渲染不出来 */
+  .candGridRow { width: 100%; flex: 1; flex-direction: row; justify-content: center; align-items: center; }
+  .candItem {
+    width: 52px; height: 48px; border-radius: 12px; background-color: #1c1c1c;
+    margin: 0 4px; justify-content: center; align-items: center;
+  }
+  .candItemText { font-size: 22px; color: #ffffff; text-align: center; }
+  .candPanelClose {
+    width: 100%; height: 40px; border-radius: 12px; background-color: #262626;
+    justify-content: center; align-items: center; margin-top: 4px;
+  }
+  .candPanelCloseText { font-size: 17px; color: #cfd5df; }
+  /* 键盘区撑满黑底；三行各占 1/3 高度，键帽在行内垂直居中 → 均匀铺满 */
+  .keyboard { width: 100%; flex: 1; flex-direction: column; }
+  .krow {
+    width: 100%; flex: 1; flex-direction: row;
+    justify-content: center; align-items: center;
+  }
+  /* 一行 10 键，宽度 30 已是屏宽极限；加高到 42 扩大点击面积、字号提到 23 */
+  .key {
+    width: 30px; height: 42px; border-radius: 21px;
+    background-color: #1c1c1c; margin: 0 1px;
+    justify-content: center; align-items: center;
+  }
+  .keyText { font-size: 23px; color: #ffffff; font-weight: bold; text-align: center; }
+  .keyFn { background-color: #1c1c1c; }
+  .keyFnText { font-size: 19px; }
+
+  .ltPage { background-color: #e3ebf7; }
+  .ltLine { border-bottom-width: 0px; }
+  .ltCard { background-color: #ffffff; border: 1px solid #d3ddec; }
+  .ltText { color: #1a2536; }
+  .ltSub { color: #6c7a90; }
+
+  /* ===== 统一界面规范（与「关于」页一致） ===== */
+  /* 左右 padding 归零：让键盘黑底铺满整屏宽度，其余元素各自留 14px 边 */
+  .page { padding: 8px 0 0; }
+  .topbar { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 14px; margin-bottom: 16px; border-width: 0px; }
+  .header { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0; margin-bottom: 16px; border-bottom-width: 0px; }
+  .back { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .left { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .right { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .addBtn { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .sideSpace { width: 60px; height: 60px; }
+  .titles { flex: 1; flex-direction: column; align-items: center; }
+  .clock { font-size: 15px; font-weight: 600; }
+  .title { font-size: 28px; font-weight: 800; margin-top: 2px; }
+  .backText { font-size: 32px; }
+  .rightText { font-size: 32px; }
+  .addBtnText { font-size: 32px; }
+  .card { border-radius: 24px; }
+  .item { border-radius: 24px; }
+  .field { border-radius: 24px; }
+  .state { border-radius: 24px; }
+  .heroCard { border-radius: 24px; }
+  .btn { border-radius: 14px; }
+  .segBtn { border-radius: 14px; }
+
+  .clock { font-size: 18px; }
+  .label { font-size: 17px; }
+  .fieldText { font-size: 22px; }
+  .fieldPh { font-size: 18px; }
+
+  /* ===== 键盘铺满整屏：其余元素各自留 14px 边 ===== */
+  .label { width: 308px; margin-left: 14px; margin-right: 14px; }
+  .field { width: 308px; margin-left: 14px; margin-right: 14px; }
+  .formRest { width: 308px; margin-left: 14px; margin-right: 14px; padding-bottom: 14px; }
+  .doneBar { width: 308px; margin-left: 14px; margin-right: 14px; }
+  /* 大键帽已按设计稿 72×72 定义，此处不再覆盖 */
+  /* 设计稿：右上蓝色圆形确认键 */
+  .confirmBtn { width: 60px; height: 60px; border-radius: 30px; background-color: #2f6fd0; justify-content: center; align-items: center; }
+  .confirmText { font-size: 32px; color: #ffffff; font-weight: 700; }
+</style>
+
+<script>
+  function clockText() {
+    const d = new Date()
+    const h = d.getHours() < 10 ? '0' + d.getHours() : '' + d.getHours()
+    const m = d.getMinutes() < 10 ? '0' + d.getMinutes() : '' + d.getMinutes()
+    return h + ':' + m
+  }
+  import router from '@system.router'
+  import sb from '../../common/supabase.js'
+  import theme from '../../common/theme.js'
+  import { dict } from '../../components/InputMethod/assets/dic.js'
+  import { phraseDict } from '../../common/phrases.js'
+
+  const LOCAL_KEY = 'bianqian_todos_v1'
+  const OFFLINE_KEY = 'bianqian_offline_v1'
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n }
+  function iso(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) }
+  function deleteLast(text) {
+    if (text && text.length > 0) return text.slice(0, text.length - 1)
+    return ''
+  }
+  // 候选：先词组（精确/前缀命中，短拼音优先），再补单字；去重并限量
+  function lookupCand(py) {
+    if (!py) return []
+    const out = []
+    const seen = {}
+    function push(v) {
+      if (!v || seen[v]) return
+      seen[v] = 1
+      out.push(v)
+    }
+    try {
+      const keys = Object.keys(phraseDict)
+      const exact = []
+      const prefix = []
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i]
+        if (k === py) exact.push(k)
+        else if (py.length >= 2 && k.indexOf(py) === 0) prefix.push(k)
+      }
+      prefix.sort(function (a, b) { return a.length - b.length })
+      const hit = exact.concat(prefix)
+      for (let i = 0; i < hit.length && out.length < 12; i++) {
+        const v = phraseDict[hit[i]]
+        if (typeof v === 'string') push(v)
+        else if (v && v.length) { for (let j = 0; j < v.length; j++) push(v[j]) }
+      }
+      let chars = ''
+      const dv = dict[py]
+      if (dv && typeof dv === 'string') chars = dv
+      else {
+        for (let i = py.length - 1; i >= 1; i--) {
+          const pre = py.slice(0, i)
+          const h = dict[pre]
+          if (h && typeof h === 'string') { chars = h; break }
+        }
+      }
+      for (let i = 0; i < chars.length && out.length < 14; i++) push(chars[i])
+    } catch (e) {}
+    return out
+  }
+
+  export default {
+    private: {
+      clock: '',
+      title: '',
+      content: '',
+      prio: 0,
+      dueIdx: 0,
+      due: '',
+      msg: '',
+      busy: false,
+      kbHide: true,
+      activeField: 'title',
+      cur: 0,
+      titlePre: '', titlePost: '', titleShow: '',
+      contentPre: '', contentPost: '', contentShow: '',
+      tPage: '', tLine: '', tCard: '', tText: '', tSub: '',
+      light: false,
+      p0: 'pLowOn', p1: 'pMidOff', p2: 'pHighOff',
+      p0Text: '✓ 低', p1Text: '中', p2Text: '高',
+      d0: 'dOn', d1: 'dOff', d2: 'dOff', d3: 'dOff', d4: 'dOff',
+      d0Text: '✓ 无', d1Text: '今天', d2Text: '明天', d3Text: '3天', d4Text: '一周',
+      // —— 键盘状态 ——
+      cval: '',
+      quickList: ['，', '。', '！'],
+      resultList: [],
+      allCand: [],
+      candPage: 0,
+      candExpanded: false,
+      candRow0: [], candRow1: [], candRow2: [],
+      lang: 'cn',
+      numFlag: false,
+      upperFlag: false,
+      searchTimer: null,
+      fullRow1: ['Q','W','E','R','T','Y','U','I','O','P'],
+      fullRow2: ['A','S','D','F','G','H','J','K','L'],
+      fullRow3: ['Z','X','C','V','B','N','M'],
+      signRow1: ['1','2','3','4','5','6','7','8','9','0'],
+      signRow2: ['~','!','@','#','%','“','”','*','?','/'],
+      signRow3: ['(',')','-','_',':',';','，','。','.'],
+      // 设计稿 72×72 大键帽：一页 8 个（4×2），左右翻页
+      keyPages: [
+        ['Q','W','E','R','A','S','D','F'],
+        ['G','H','I','J','K','L','Z','X'],
+        ['C','V','B','N','M','1','2','3'],
+        ['4','5','6','7','8','9','0','-']
+      ],
+      keyPage: 0,
+      keyRow1: ['Q','W','E','R'],
+      keyRow2: ['A','S','D','F'],
+      pageLabel: '1/4'
+    },
+    onInit() { theme.paintCached(this); this.loadKeyPage(0); this.syncDisplay() },
+    loadKeyPage(p) {
+      if (p < 0) p = this.keyPages.length - 1
+      if (p >= this.keyPages.length) p = 0
+      this.keyPage = p
+      const keys = this.keyPages[p]
+      this.keyRow1 = keys.slice(0, 4)
+      this.keyRow2 = keys.slice(4, 8)
+      this.pageLabel = (p + 1) + '/' + this.keyPages.length
+    },
+    turnKeys(d) { this.loadKeyPage(this.keyPage + d); this.clearWaiting() },
+    async onReady() { await theme.applyTheme(this); this.syncBtns() },
+    async onShow() { this.clock = clockText(); await theme.applyTheme(this); this.syncDisplay() },
+    onDestroy() { this.busy = false },
+    syncBtns() {
+      const p = this.prio
+      this.p0 = p === 0 ? 'pLowOn' : 'pLowOff'
+      this.p1 = p === 1 ? 'pMidOn' : 'pMidOff'
+      this.p2 = p === 2 ? 'pHighOn' : 'pHighOff'
+      this.p0Text = p === 0 ? '✓ 低' : '低'
+      this.p1Text = p === 1 ? '✓ 中' : '中'
+      this.p2Text = p === 2 ? '✓ 高' : '高'
+      const k = this.dueIdx
+      this.d0 = k === 0 ? 'dOn' : 'dOff'; this.d0Text = k === 0 ? '✓ 无' : '无'
+      this.d1 = k === 1 ? 'dOn' : 'dOff'; this.d1Text = k === 1 ? '✓ 今天' : '今天'
+      this.d2 = k === 2 ? 'dOn' : 'dOff'; this.d2Text = k === 2 ? '✓ 明天' : '明天'
+      this.d3 = k === 3 ? 'dOn' : 'dOff'; this.d3Text = k === 3 ? '✓ 3天' : '3天'
+      this.d4 = k === 4 ? 'dOn' : 'dOff'; this.d4Text = k === 4 ? '✓ 一周' : '一周'
+    },
+    // —— 键盘：在光标处插入 / 删除光标前一个字符 ——
+    syncDisplay() {
+      const t = this.title || ''
+      let tc = this.activeField === 'title' ? this.cur : t.length
+      if (tc < 0) tc = 0
+      if (tc > t.length) tc = t.length
+      this.titlePre = t.slice(0, tc)
+      this.titlePost = t.slice(tc)
+      const c = this.content || ''
+      let cc = this.activeField === 'content' ? this.cur : c.length
+      if (cc < 0) cc = 0
+      if (cc > c.length) cc = c.length
+      this.contentPre = c.slice(0, cc)
+      this.contentPost = c.slice(cc)
+      // 单个 text 输出整串（Vela 嵌套 <text> 会渲染错位到屏幕左上角）
+      this.titleShow = this.titlePre + (this.activeField === 'title' && !this.kbHide ? '|' : '') + this.titlePost
+      this.contentShow = this.contentPre + (this.activeField === 'content' && !this.kbHide ? '|' : '') + this.contentPost
+    },
+    appendChar(ch) {
+      if (!ch) return
+      const isTitle = this.activeField === 'title'
+      let s = isTitle ? (this.title || '') : (this.content || '')
+      const max = isTitle ? 30 : 60
+      let c = this.cur
+      if (c < 0) c = 0
+      if (c > s.length) c = s.length
+      let ns = s.slice(0, c) + ch + s.slice(c)
+      if (ns.length > max) ns = ns.slice(0, max)
+      if (isTitle) this.title = ns
+      else this.content = ns
+      let nc = c + ch.length
+      if (nc > ns.length) nc = ns.length
+      this.cur = nc
+      this.syncDisplay()
+    },
+    delChar() {
+      const isTitle = this.activeField === 'title'
+      let s = isTitle ? (this.title || '') : (this.content || '')
+      let c = this.cur
+      if (c > s.length) c = s.length
+      if (c <= 0) return
+      let ns = s.slice(0, c - 1) + s.slice(c)
+      if (isTitle) this.title = ns
+      else this.content = ns
+      this.cur = c - 1
+      this.syncDisplay()
+    },
+    moveLeft() {
+      if (this.cur > 0) { this.cur = this.cur - 1; this.syncDisplay() }
+    },
+    moveRight() {
+      const isTitle = this.activeField === 'title'
+      const len = (isTitle ? (this.title || '') : (this.content || '')).length
+      if (this.cur < len) { this.cur = this.cur + 1; this.syncDisplay() }
+    },
+    clearWaiting() { this.cval = ''; this.resultList = []; this.allCand = []; this.candPage = 0; this.candExpanded = false; this.candRow0 = []; this.candRow1 = []; this.candRow2 = [] },
+    resetResult() {
+      this.candExpanded = false
+      if (this.lang !== 'cn' || !this.cval) {
+        this.resultList = []; this.allCand = []; this.candPage = 0; return
+      }
+      // 同步直接查表
+      const data = lookupCand(this.cval)
+      this.allCand = data
+      this.candPage = 0
+      this.resultList = data.slice(0, 3)
+      // 预分三行，每行 5 个，供展开面板直接用（避免模板里做切片）
+      this.candRow0 = data.slice(0, 5)
+      this.candRow1 = data.slice(5, 10)
+      this.candRow2 = data.slice(10, 15)
+    },
+    nextCandPage() {
+      if (!this.allCand || this.allCand.length <= 3) return
+      let p = this.candPage + 1
+      if (p * 3 >= this.allCand.length) p = 0
+      this.candPage = p
+      this.resultList = this.allCand.slice(p * 3, p * 3 + 3)
+    },
+    toggleCandPanel() {
+      if (!this.allCand || this.allCand.length <= 3) return
+      this.candExpanded = !this.candExpanded
+    },
+    pickCand(txt) {
+      this.onKbRsSelect(txt)
+      this.candExpanded = false
+    },
+    onKbSelect(inputChar) {
+      const ch = String(inputChar)
+      // 数字和符号直接上屏，不当拼音处理
+      if (!/^[a-zA-Z]$/.test(ch)) { this.appendChar(ch); this.clearWaiting(); return }
+      if (this.lang === 'cn' && !this.numFlag) {
+        this.cval += ch.toLowerCase()
+        this.resetResult()
+      } else if (this.lang === 'en' && !this.numFlag) {
+        this.appendChar(this.upperFlag ? ch.toUpperCase() : ch.toLowerCase())
+      } else {
+        this.appendChar(ch)
+      }
+    },
+    onKbRsSelect(txt) {
+      if (txt === null || txt === undefined) return
+      this.appendChar(txt)
+      this.cval = ''
+      this.resultList = []
+      this.allCand = []
+      this.candPage = 0
+      this.candExpanded = false
+      this.candRow0 = []; this.candRow1 = []; this.candRow2 = []
+    },
+    onKbPushCval() {
+      if (this.cval.length > 0) {
+        this.appendChar(this.cval)
+        this.cval = ''
+        this.resultList = []
+        this.allCand = []
+        this.candPage = 0
+        this.candExpanded = false
+        this.candRow0 = []; this.candRow1 = []; this.candRow2 = []
+      }
+    },
+    onKbBtn(sign) {
+      switch (sign) {
+        case 'lang':
+          this.lang = this.lang === 'cn' ? 'en' : 'cn'; this.clearWaiting(); break
+        case 'D':
+          if (this.cval.length > 0) { this.cval = deleteLast(this.cval); this.resetResult() }
+          else this.delChar()
+          break
+        case 'space': this.appendChar(' '); break
+        case 'left': this.moveLeft(); break
+        case 'right': this.moveRight(); break
+        case 'switchNum': this.numFlag = !this.numFlag; this.clearWaiting(); break
+        case 'switchUpper': this.upperFlag = true; break
+        case 'switchLow': this.upperFlag = false; break
+        default:
+          if (typeof sign === 'string' && sign.length === 1) this.appendChar(sign)
+      }
+    },
+    // —— 字段聚焦 / 收起键盘 ——
+    editField(f) {
+      this.activeField = f
+      this.kbHide = false
+      this.cur = (f === 'title' ? (this.title || '') : (this.content || '')).length
+      this.syncDisplay()
+    },
+    closeKb() {
+      this.kbHide = true
+      this.cval = ''; this.resultList = []; this.allCand = []; this.candPage = 0
+      this.candExpanded = false; this.candRow0 = []; this.candRow1 = []; this.candRow2 = []
+      this.syncDisplay()
+    },
+    setPrio(p) { this.prio = p; this.syncBtns() },
+    setDue(i) {
+      this.dueIdx = i
+      if (i === 0) { this.due = ''; this.syncBtns(); return }
+      const d = new Date()
+      if (i === 2) d.setDate(d.getDate() + 1)
+      else if (i === 3) d.setDate(d.getDate() + 3)
+      else if (i === 4) d.setDate(d.getDate() + 7)
+      this.due = iso(d)
+      this.syncBtns()
+    },
+    async save() {
+      if (this.busy) return
+      const t = (this.title || '').trim()
+      const c = (this.content || '').trim()
+      if (!t && !c) { this.msg = '请输入名称或内容'; return }
+      this.busy = true
+      this.msg = '保存中…'
+      const id = sb.uuid()
+      const cloudText = t || c
+
+      let list = []
+      try {
+        const raw = await sb.storageGet(LOCAL_KEY)
+        try { list = raw ? JSON.parse(raw) : [] } catch (e) { list = [] }
+      } catch (e) { list = [] }
+      if (!Array.isArray(list)) list = []
+
+      const pos = list.length
+      list.push({ id: id, title: t, text: c, priority: this.prio, due: this.due, done: false, position: pos, pending: true })
+      await sb.storageSet(LOCAL_KEY, JSON.stringify(list))
+
+      let bound = false
+      try { bound = await sb.hasToken() } catch (e) { bound = false }
+      let off = false
+      try { off = (await sb.storageGet(OFFLINE_KEY)) === '1' } catch (e) { off = false }
+
+      if (!bound || off) {
+        this.msg = '已存本机'
+        setTimeout(() => { router.back() }, 500)
+        return
+      }
+      try {
+        await sb.add(cloudText, pos, id, t, this.prio, this.due)
+        try {
+          const raw2 = await sb.storageGet(LOCAL_KEY)
+          let l2 = []
+          try { l2 = raw2 ? JSON.parse(raw2) : [] } catch (e2) { l2 = [] }
+          if (Array.isArray(l2)) {
+            l2 = l2.map((x) => x.id === id ? Object.assign({}, x, { pending: false }) : x)
+            await sb.storageSet(LOCAL_KEY, JSON.stringify(l2))
+          }
+        } catch (e2) {}
+        this.msg = '已保存'
+        setTimeout(() => { router.back() }, 300)
+      } catch (e) {
+        this.msg = '已存本机（待同步）'
+        setTimeout(() => { router.back() }, 700)
+      }
+    },
+    goBack() { router.back() }
+  }
+</script>

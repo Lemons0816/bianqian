@@ -1,0 +1,167 @@
+<template>
+  <div class="page {{tPage}}">
+    <div class="topbar">
+      <div class="back {{tCard}}" onclick="goBack"><text class="backText {{tText}}">‹</text></div>
+      <div class="titles">
+        <text class="clock {{tSub}}">{{clock}}</text>
+        <text class="title {{tText}}">便签</text>
+      </div>
+      <div class="addBtn" onclick="newNote"><text class="addBtnText">＋</text></div>
+    </div>
+
+    <div class="meta">
+      <text class="metaText {{tSub}}">共 {{count}} 条 · 三端云同步</text>
+    </div>
+
+    <div class="list" if="{{notes.length > 0}}">
+      <div class="card {{tCard}}" for="{{notes}}" onclick="edit($idx)">
+        <div class="dot"></div>
+        <div class="body">
+          <text class="name {{tText}}">{{$item.title}}</text>
+          <text class="sub {{tSub}}">{{$item.sub}}</text>
+        </div>
+        <text class="arrow">›</text>
+      </div>
+    </div>
+
+    <div class="empty" if="{{notes.length === 0}}">
+      <text class="emptyTitle {{tText}}">还没有便签</text>
+      <text class="emptySub {{tSub}}">点右上角 ＋ 写一条</text>
+      <text class="emptyTip {{tSub}}">便签不设提醒，内容与三端同步</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%; flex: 1; flex-direction: column;
+    background-color: #08090c; padding: 12px 16px 12px;
+  }
+  .topbar {
+    width: 100%; flex-direction: row; align-items: center;
+    padding: 2px 2px 10px; margin-bottom: 10px;
+  }
+  .back {
+    width: 38px; height: 38px; border-radius: 19px; background-color: #161b24;
+    border: 1px solid #232a36;
+    justify-content: center; align-items: center; margin-right: 12px;
+  }
+  .backText { font-size: 28px; color: #ffffff; }
+  .title { font-size: 25px; color: #eaf1ff; font-weight: 800; flex: 1; }
+  .addBtn {
+    width: 38px; height: 38px; border-radius: 19px;
+    background-color: #3b6fe0;
+    justify-content: center; align-items: center;
+  }
+  .addBtnText { font-size: 24px; color: #ffffff; }
+
+  .meta { width: 100%; margin-bottom: 8px; }
+  .metaText { font-size: 14px; color: #7d8695; }
+
+  .list { width: 100%; flex: 1; flex-direction: column; }
+  .card {
+    width: 100%; flex-direction: row; align-items: center;
+    padding: 11px 12px; margin-bottom: 8px;
+    border-radius: 15px; background-color: #1c1c1c; border: 1px solid #1c2230;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 4px;
+    background-color: #f2b23c; margin-right: 10px;
+  }
+  .body { width: 210px; flex-direction: column; }
+  .name { font-size: 18px; color: #f2f4f8; lines: 1; }
+  .sub { font-size: 12px; color: #7d8695; margin-top: 4px; }
+  .arrow { font-size: 24px; color: #5c6472; }
+
+  .empty { width: 100%; flex-direction: column; align-items: center; padding-top: 76px; }
+  .emptyTitle { font-size: 22px; color: #aab2c0; margin-top: 10px; }
+  .emptySub { font-size: 15px; color: #656e7d; margin-top: 8px; }
+  .emptyTip { font-size: 13px; color: #5b6472; margin-top: 14px; }
+
+  .ltPage { background-color: #e3ebf7; }
+  .ltLine { border-bottom-width: 0px; }
+  .ltCard { background-color: #ffffff; border: 1px solid #d3ddec; }
+  .ltText { color: #1a2536; }
+  .ltSub { color: #6c7a90; }
+
+  /* ===== 统一界面规范（与「关于」页一致） ===== */
+  .page { padding: 8px 14px 14px; }
+  .topbar { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0; margin-bottom: 16px; border-width: 0px; }
+  .header { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0; margin-bottom: 16px; border-bottom-width: 0px; }
+  .back { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .left { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .right { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .addBtn { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .sideSpace { width: 60px; height: 60px; }
+  .titles { flex: 1; flex-direction: column; align-items: center; }
+  .clock { font-size: 15px; font-weight: 600; }
+  .title { font-size: 28px; font-weight: 800; margin-top: 2px; }
+  .backText { font-size: 32px; }
+  .rightText { font-size: 32px; }
+  .addBtnText { font-size: 32px; }
+  .card { border-radius: 24px; }
+  .item { border-radius: 24px; }
+  .field { border-radius: 24px; }
+  .state { border-radius: 24px; }
+  .heroCard { border-radius: 24px; }
+  .btn { border-radius: 14px; }
+  .segBtn { border-radius: 14px; }
+
+  /* 便签页：列表文字层级与其它页对齐 */
+  .card { padding: 10px 14px; }
+
+  .clock { font-size: 18px; }
+  .card { padding: 12px 16px; }
+</style>
+
+<script>
+  function clockText() {
+    const d = new Date()
+    const h = d.getHours() < 10 ? '0' + d.getHours() : '' + d.getHours()
+    const m = d.getMinutes() < 10 ? '0' + d.getMinutes() : '' + d.getMinutes()
+    return h + ':' + m
+  }
+  import router from '@system.router'
+  import notes from '../../common/notes.js'
+  import theme from '../../common/theme.js'
+
+  export default {
+    private: {
+      clock: '',
+      notes: [],
+      tPage: '', tLine: '', tCard: '', tText: '', tSub: '',
+      light: false
+    },
+    computed: {
+      count() { return this.notes.length }
+    },
+    async onShow() {
+      this.clock = clockText()
+      await theme.applyTheme(this)
+      await this.loadNotes()
+    },
+    async loadNotes() {
+      const list = await notes.load()
+      this.notes = list.map((n) => {
+        const text = (n.text || '').replace(/\n/g, ' ')
+        return {
+          id: n.id,
+          text: n.text || '',
+          title: n.title || text.slice(0, 12) || '（空便签）',
+          sub: n.updated || ''
+        }
+      })
+    },
+    async newNote() {
+      await notes.setEditId('')
+      router.push({ uri: '/pages/note-edit' })
+    },
+    async edit(idx) {
+      const n = this.notes[idx]
+      if (!n) return
+      await notes.setEditId(n.id)
+      router.push({ uri: '/pages/note-edit' })
+    },
+    goBack() { router.back() }
+  }
+</script>

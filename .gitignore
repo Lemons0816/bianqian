@@ -1,0 +1,44 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-*/
+dist-rebuild-*/
+_old_versions/
+.temp_*/
+build/
+
+# 归档与备份（本地历史构建，不进仓库）
+_archive/
+backups/
+
+# 本地生成的发布包（走 GitHub Release，不进源码仓库）
+*.rpk
+*.exe
+*.zip
+*.blockmap
+*.7z
+*.msi
+
+# 含真实密码的云端配置（绝不提交；仅存于本机用户数据目录或本地项目）
+cloud-config.json
+
+# 便携版真实用户数据：账号、登录会话、笔记、歌词缓存（绝不提交）
+交付物/数据/
+
+# 整个交付物目录都是本地产物，不进源码仓库（发布包走 GitHub Release）
+交付物/
+
+# 本地清理脚本与发布说明草稿
+清理旧构建残留.bat
+GitHub-Release-*.md
+
+# 设计原稿与切图（仅本地参考，不随仓库分发）
+design-reference/
+
+# WorkBuddy 本地数据（会话笔记/临时文件/调试截图），不进仓库
+.workbuddy/
+*.log
+remind-debug.log
+
+# 本地 IDE 配置
+.vscode/

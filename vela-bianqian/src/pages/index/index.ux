@@ -1,0 +1,261 @@
+<template>
+  <div class="page">
+    <div class="topbar">
+      <div class="titles">
+        <text class="clock">{{clock}}</text>
+        <text class="title">便签</text>
+      </div>
+      <div class="actions">
+        <div class="round" onclick="goSettings"><text class="roundText">···</text></div>
+        <div class="round primary" onclick="goAdd"><text class="roundText">＋</text></div>
+      </div>
+    </div>
+
+    <div class="meta">
+      <text class="metaText">{{doneCount}}/{{totalCount}} 已完成</text>
+      <text class="status">{{statusText}}</text>
+    </div>
+
+    <list class="list" if="{{todos.length > 0}}">
+      <list-item type="todo" class="card {{$item.done ? 'finished' : ''}}" for="{{todos}}">
+        <div class="stripe {{$item.colorClass}}"></div>
+        <div class="check {{$item.done ? 'on' : ''}}" onclick="toggle($idx)">
+          <text class="checkText">{{$item.done ? '✓' : ''}}</text>
+        </div>
+        <div class="body" onclick="toggle($idx)">
+          <text class="label {{$item.done ? 'done' : ''}}">{{$item.text}}</text>
+          <text class="sub">{{$item.done ? '已完成' : '待完成'}}</text>
+        </div>
+        <div class="del" onclick="remove($idx)"><text class="delText">×</text></div>
+      </list-item>
+    </list>
+
+    <div class="empty" if="{{todos.length === 0}}">
+      <text class="emptyTitle">还没有待办</text>
+      <text class="emptySub">点右上角 ＋ 添加一条</text>
+    </div>
+
+    <div class="bottom" onclick="goSettings">
+      <text class="bottomText">设置 · 绑定账号</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%; flex: 1; flex-direction: column;
+    background-color: #08090c; padding: 16px;
+  }
+  .topbar { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+  .titles { flex-direction: column; }
+  .clock { font-size: 20px; color: #8b93a2; }
+  .title { font-size: 34px; color: #ffffff; font-weight: 700; }
+  .actions { flex-direction: row; }
+  .round {
+    width: 46px; height: 46px; border-radius: 23px;
+    background-color: #1b1e25; justify-content: center; align-items: center;
+    margin-left: 10px;
+  }
+  .round.primary { background-color: #3b6fe0; }
+  .roundText { font-size: 28px; color: #ffffff; }
+
+  .meta {
+    width: 100%; flex-direction: row; justify-content: space-between;
+    align-items: center; margin-top: 10px; margin-bottom: 12px;
+  }
+  .metaText { font-size: 20px; color: #9aa3b2; }
+  .status { font-size: 18px; color: #6f7887; }
+
+  .list { width: 100%; flex: 1; flex-direction: column; }
+  .card {
+    width: 100%; flex-direction: row; align-items: center;
+    padding: 14px 12px; margin-bottom: 10px;
+    border-radius: 16px; background-color: #161920;
+  }
+  .card.finished { background-color: #101318; }
+  .stripe {
+    width: 5px; height: 52px; border-radius: 3px;
+    background-color: #8b7cf0; margin-right: 12px;
+  }
+  .stripe.c1 { background-color: #f07272; }
+  .stripe.c2 { background-color: #5aa2f5; }
+  .stripe.c3 { background-color: #45c98d; }
+
+  .check {
+    width: 38px; height: 38px; border-radius: 19px;
+    border: 2px solid #4a5262; background-color: #20242d;
+    justify-content: center; align-items: center; margin-right: 12px;
+  }
+  .check.on { background-color: #2e9e5b; border-color: #2e9e5b; }
+  .checkText { font-size: 24px; color: #ffffff; }
+
+  .body { width: 168px; flex-direction: column; }
+  .label { font-size: 25px; color: #f2f4f8; lines: 2; }
+  .label.done { color: #6b7280; }
+  .sub { font-size: 17px; color: #7d8695; margin-top: 4px; }
+
+  .del {
+    width: 34px; height: 34px; border-radius: 17px;
+    background-color: #272b34; justify-content: center; align-items: center;
+    margin-left: 8px;
+  }
+  .delText { font-size: 24px; color: #c3cad6; }
+
+  .empty { width: 100%; flex: 1; flex-direction: column; justify-content: center; align-items: center; }
+  .emptyTitle { font-size: 26px; color: #aab2c0; }
+  .emptySub { font-size: 19px; color: #656e7d; margin-top: 8px; }
+
+  .bottom {
+    width: 100%; height: 46px; border-radius: 12px;
+    background-color: #161920; justify-content: center; align-items: center;
+  }
+  .bottomText { font-size: 20px; color: #9aa3b2; }
+</style>
+
+<script>
+  import router from '@system.router'
+  import sb from '../../common/supabase.js'
+
+  const LOCAL_KEY = 'bianqian_todos_v1'
+  const PALETTE = ['c0', 'c1', 'c2', 'c3']
+
+  function delay(ms) { return new Promise((r) => setTimeout(r, ms)) }
+  function clockText() {
+    const d = new Date()
+    const h = d.getHours() < 10 ? '0' + d.getHours() : '' + d.getHours()
+    const m = d.getMinutes() < 10 ? '0' + d.getMinutes() : '' + d.getMinutes()
+    return h + ':' + m
+  }
+
+  export default {
+    private: {
+      todos: [],
+      clock: '',
+      statusText: '加载中…',
+      bound: false,
+      ready: false,
+      busy: false,
+      visible: false,
+      timer: null,
+      pendingDone: {}
+    },
+    computed: {
+      totalCount() { return this.todos.length },
+      doneCount() { return this.todos.filter((t) => t.done).length }
+    },
+    onInit() {
+      this.clock = clockText()
+      // 不再调用 device.getInfo()：Vela 要求至少 1 个参数，旧写法会报 fixed args error。
+      // designWidth 已固定 336，按矩形屏布局即可。
+    },
+    async onReady() {
+      await delay(600)
+      try {
+        const raw = await sb.storageGet(LOCAL_KEY)
+        let local = []
+        try { local = raw ? JSON.parse(raw) : [] } catch (e) { local = [] }
+        this.todos = this.decorate(local || [])
+        this.bound = await sb.hasToken()
+        this.statusText = this.bound ? '同步中…' : '未绑定 · 点底部去设置'
+        this.ready = true
+        console.log('[便签] 本地就绪, 共 ' + this.todos.length + ' 条, 已绑定=' + this.bound)
+        if (this.bound) this.syncFromCloud()
+      } catch (e) {
+        this.ready = true
+        this.todos = []
+        this.statusText = '本地模式'
+      }
+    },
+    onShow() {
+      this.visible = true
+      this.clock = clockText()
+      if (this.ready && this.bound) this.syncFromCloud()
+      this.startPoll()
+    },
+    onHide() { this.visible = false; this.stopPoll() },
+    onDestroy() { this.visible = false; this.stopPoll() },
+
+    decorate(list) {
+      return (list || []).map((t, i) => ({
+        id: t.id, text: t.text || '', done: !!t.done,
+        position: typeof t.position === 'number' ? t.position : i,
+        colorClass: PALETTE[i % PALETTE.length]
+      }))
+    },
+    startPoll() {
+      this.stopPoll()
+      this.timer = setInterval(() => {
+        if (this.visible && !this.busy && this.bound) this.syncFromCloud()
+      }, 10000)
+    },
+    stopPoll() {
+      if (this.timer) { clearInterval(this.timer); this.timer = null }
+    },
+    async saveLocal() {
+      await sb.storageSet(LOCAL_KEY, JSON.stringify(this.todos.map((t) => ({
+        id: t.id, text: t.text, done: t.done, position: t.position
+      }))))
+    },
+    // 云端为权威，但"本地刚点、还没推成功"的完成状态不能被云端旧值翻回
+    merge(local, cloud) {
+      const out = (cloud || []).slice()
+      const ids = {}
+      out.forEach((r) => { ids[r.id] = true })
+      ;(local || []).forEach((l) => { if (!ids[l.id]) out.push(l) })
+      const pending = this.pendingDone || {}
+      return out.map((r) => Object.prototype.hasOwnProperty.call(pending, r.id)
+        ? { id: r.id, text: r.text, position: r.position, done: pending[r.id] }
+        : r)
+    },
+    async syncFromCloud() {
+      if (this.busy) return
+      this.busy = true
+      try {
+        const rows = await sb.pull()
+        const merged = this.merge(this.todos, rows || [])
+        merged.sort((a, b) => (a.position || 0) - (b.position || 0))
+        this.todos = this.decorate(merged)
+        await this.saveLocal()
+        this.statusText = '已同步'
+      } catch (e) {
+        this.statusText = this.todos.length ? '离线 · 本地可用' : '离线'
+        console.log('[便签] 拉取失败 ' + (e && (e.status || e.message) ? (e.status || e.message) : ''))
+      } finally {
+        this.busy = false
+      }
+    },
+    async toggle(idx) {
+      const cur = this.todos[idx]
+      if (!cur || !this.ready) return
+      const next = !cur.done
+      this.todos = this.todos.map((t, i) => i === idx ? Object.assign({}, t, { done: next }) : t)
+      this.pendingDone[cur.id] = next
+      await this.saveLocal()
+      this.statusText = this.bound ? '同步中…' : '本地已存'
+      if (!this.bound) return
+      try {
+        await sb.setDone(cur.id, next)
+        delete this.pendingDone[cur.id]
+        this.statusText = '已同步'
+      } catch (e) {
+        this.statusText = '本地已存 · 待同步'
+        console.log('[便签] 完成状态推送失败（本地保留）')
+      }
+    },
+    async remove(idx) {
+      const cur = this.todos[idx]
+      if (!cur || !this.ready) return
+      this.todos = this.todos.filter((t, i) => i !== idx).map((t, i) => Object.assign({}, t, { position: i }))
+      await this.saveLocal()
+      if (!this.bound) return
+      try {
+        await sb.remove(cur.id)
+        this.statusText = '已同步'
+      } catch (e) {
+        this.statusText = '本地已删 · 待同步'
+      }
+    },
+    goAdd() { router.push({ uri: '/pages/add' }) },
+    goSettings() { router.push({ uri: '/pages/settings' }) }
+  }
+</script>

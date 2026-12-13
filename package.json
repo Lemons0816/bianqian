@@ -1,0 +1,67 @@
+{
+  "name": "desktop-sticky",
+  "productName": "便签",
+  "version": "1.2.4",
+  "description": "Windows 桌面悬浮便签 · 待办清单",
+  "main": "main.js",
+  "author": "Lemons0816",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icon": "node tools/make-icon.js",
+    "shot": "electron tools/shot.js",
+    "build": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0"
+  },
+  "devDependencies": {
+    "electron": "^38.1.2",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.workbuddy.desktop-sticky",
+    "productName": "便签",
+    "copyright": "Copyright © 2026 Lemons0816",
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "asarUnpack": [
+      "tools/read-media.ps1"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "sync.js",
+      "index.html",
+      "renderer.js",
+      "style.css",
+      "settings.html",
+      "settings.js",
+      "pomo.html",
+      "tools/read-media.ps1",
+      "cloud-config.json",
+      "assets/**",
+      "package.json",
+      "node_modules/@supabase/**"
+    ],
+    "portable": {
+      "artifactName": "bianqian-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "bianqian-${version}-setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "便签"
+    },
+    "directories": {
+      "output": "dist-v124"
+    }
+  }
+}

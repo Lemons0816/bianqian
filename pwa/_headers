@@ -1,0 +1,18 @@
+# Cloudflare Pages 缓存规则（仅 Pages 读取，其他静态托管会忽略该文件）
+# 目的：更新代码后不用手动 Purge Everything；sw.js 必须每次回源，否则
+# 浏览器会一直拿到旧版 Service Worker，缓存里的旧 app.js 永远换不掉。
+
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/
+  Cache-Control: no-cache, must-revalidate
+
+/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/app.js
+  Cache-Control: no-cache, must-revalidate
+
+/config.js
+  Cache-Control: no-cache, must-revalidate

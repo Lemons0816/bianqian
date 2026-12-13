@@ -1,0 +1,110 @@
+<template>
+  <div class="page">
+    <div class="topbar">
+      <div class="back" onclick="goBack"><text class="backText">‹</text></div>
+      <text class="title">新建待办</text>
+    </div>
+
+    <div class="box" if="{{showInput}}">
+      <input id="inp" class="input" type="text" value="{{text}}"
+             placeholder="写点什么…" maxlength="60"
+             onchange="onChange" />
+    </div>
+    <text class="tip">回车或点保存即可添加</text>
+    <text class="msg">{{msg}}</text>
+
+    <div class="save" onclick="save"><text class="saveText">保存</text></div>
+    <div class="cancel" onclick="goBack"><text class="cancelText">取消</text></div>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; flex: 1; flex-direction: column; background-color: #08090c; padding: 16px; }
+  .topbar { width: 100%; flex-direction: row; align-items: center; }
+  .back {
+    width: 40px; height: 40px; border-radius: 20px; background-color: #1b1e25;
+    justify-content: center; align-items: center; margin-right: 12px;
+  }
+  .backText { font-size: 30px; color: #ffffff; }
+  .title { font-size: 28px; color: #ffffff; font-weight: 700; }
+
+  .box {
+    width: 100%; min-height: 96px; border-radius: 14px; margin-top: 20px;
+    background-color: #161920; padding: 14px;
+  }
+  .input {
+    width: 100%; height: 64px; font-size: 24px; color: #f2f4f8;
+    background-color: transparent; placeholder-color: #6b7280;
+  }
+  .tip { width: 100%; font-size: 17px; color: #6f7887; margin-top: 8px; }
+  .msg { width: 100%; font-size: 18px; color: #d3a06a; margin-top: 8px; }
+
+  .save {
+    width: 100%; height: 48px; border-radius: 12px; margin-top: 18px;
+    background-color: #3b6fe0; justify-content: center; align-items: center;
+  }
+  .saveText { font-size: 22px; color: #ffffff; }
+  .cancel {
+    width: 100%; height: 44px; border-radius: 12px; margin-top: 10px;
+    background-color: #1b1e25; justify-content: center; align-items: center;
+  }
+  .cancelText { font-size: 20px; color: #aab2c0; }
+</style>
+
+<script>
+  import router from '@system.router'
+  import sb from '../../common/supabase.js'
+
+  const LOCAL_KEY = 'bianqian_todos_v1'
+
+  export default {
+    private: {
+      text: '',
+      msg: '',
+      showInput: false,
+      busy: false
+    },
+    onReady() {
+      // 输入组件懒加载：页面导入阶段不初始化输入法字典，
+      // 避免 Vela 5.0 上「导入即初始化字典导致页面黑屏」。
+      setTimeout(() => { this.showInput = true }, 200)
+    },
+    onDestroy() { this.busy = false },
+    onChange(e) {
+      const v = e && (e.value !== undefined ? e.value : (e.text !== undefined ? e.text : null))
+      if (v !== null && v !== undefined) this.text = String(v)
+    },
+    async save() {
+      if (this.busy) return
+      const t = (this.text || '').trim()
+      if (!t) { this.msg = '请先输入内容'; return }
+      this.busy = true
+      this.msg = '保存中…'
+      let pos = 0
+      try {
+        const raw = await sb.storageGet(LOCAL_KEY)
+        try { pos = (JSON.parse(raw || '[]') || []).length } catch (e) { pos = 0 }
+      } catch (e) { pos = 0 }
+      try {
+        await sb.add(t, pos)
+        this.msg = '已保存'
+        setTimeout(() => { router.back() }, 400)
+      } catch (e) {
+        // 离线：只存本机，明确提示不会自动同步
+        try {
+          const raw = await sb.storageGet(LOCAL_KEY)
+          let list = []
+          try { list = JSON.parse(raw || '[]') || [] } catch (e2) { list = [] }
+          list.push({ id: sb.uuid(), text: t, done: false, position: list.length })
+          await sb.storageSet(LOCAL_KEY, JSON.stringify(list))
+          this.msg = '已存本机（离线，不会同步到其它设备）'
+          setTimeout(() => { router.back() }, 1200)
+        } catch (e3) {
+          this.msg = '保存失败，请检查网络'
+          this.busy = false
+        }
+      }
+    },
+    goBack() { router.back() }
+  }
+</script>

@@ -1,0 +1,464 @@
+<template>
+  <div class="page {{tPage}}">
+    <!-- 主题未读出来前只显示纯色启动块，避免整套界面深→浅闪一下 -->
+    <div class="bootView {{bootCls}}" if="{{booting}}"></div>
+
+    <div class="realView" if="{{!booting}}">
+      <div class="header">
+        <div class="left {{tCard}}" onclick="goSettings">
+          <div class="menuIcon">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+          </div>
+        </div>
+        <div class="titles">
+          <text class="clock {{tSub}}">{{clock}}</text>
+          <text class="title {{tText}}">待办清单</text>
+        </div>
+        <div class="right" onclick="goAdd"><text class="rightText">＋</text></div>
+      </div>
+
+      <div class="meta">
+        <text class="metaText {{tSub}}">{{doneCount}}/{{totalCount}} 已完成</text>
+        <text class="status {{statusCls}}">{{statusText}}</text>
+      </div>
+
+      <div class="list" if="{{todos.length > 0}}">
+        <div class="card {{$item.cardCls}} {{tCard}}" for="{{todos}}">
+          <div class="stripe {{$item.colorClass}}"></div>
+          <div class="check {{$item.checkCls}}" onclick="toggle($idx)">
+            <text class="checkText">{{$item.checkMark}}</text>
+          </div>
+          <div class="body" onclick="toggle($idx)">
+            <text class="name {{$item.nameCls}} {{tText}}">{{$item.title}}</text>
+            <text class="sub {{tSub}}">{{$item.sub}}</text>
+          </div>
+          <div class="del {{tCard}}" onclick="remove($idx)"><text class="delText {{tText}}">×</text></div>
+        </div>
+      </div>
+
+      <div class="empty" if="{{todos.length === 0}}">
+        <text class="emptyTitle {{tText}}">还没有待办</text>
+        <text class="emptySub {{tSub}}">点右上角 ＋ 添加一条</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%; flex: 1; flex-direction: column;
+    background-color: #08090c; padding: 12px 16px 12px;
+  }
+  .header {
+    width: 100%; flex-direction: row; justify-content: space-between; align-items: center;
+    padding: 2px 2px 10px; margin-bottom: 10px;
+  }
+  .left, .right {
+    width: 42px; height: 42px; border-radius: 21px;
+    background-color: #161b24; border-width: 0px;
+    justify-content: center; align-items: center;
+  }
+  .right { background-color: #3b6fe0; border-width: 0px; }
+  .menuIcon { flex-direction: column; justify-content: center; align-items: center; }
+  /* 中灰：深色底和浅色白底上都能看清（纯白会在浅色模式消失） */
+  .bar { width: 18px; height: 2px; border-radius: 1px; background-color: #8a93a3; margin: 2px 0; }
+  .rightText { font-size: 26px; color: #ffffff; }
+  .titles { flex-direction: column; align-items: center; }
+  .clock { font-size: 14px; color: #6f7887; }
+  .title { font-size: 25px; color: #eaf1ff; font-weight: 800; }
+
+  .meta {
+    width: 100%; flex-direction: row; justify-content: space-between;
+    align-items: center; margin-bottom: 10px;
+  }
+  .metaText { font-size: 16px; color: #9aa3b2; }
+  .status { font-size: 13px; color: #6f7887; }
+  .statusOk { color: #45c98d; }
+  .statusWarn { color: #e3b341; }
+
+  .list { width: 100%; flex: 1; flex-direction: column; }
+  .card {
+    width: 100%; flex-direction: row; align-items: center;
+    padding: 10px 12px; margin-bottom: 8px;
+    border-radius: 16px; background-color: #1c1c1c; border: 1px solid #1c2230;
+  }
+  .cardDone { background-color: #0e1117; border: 1px solid #181d27; }
+  .stripe { width: 4px; height: 44px; border-radius: 2px; margin-right: 10px; }
+  .stripeLow { background-color: #5aa2f5; }
+  .stripeMid { background-color: #f5a623; }
+  .stripeHigh { background-color: #f07272; }
+
+  .check {
+    width: 34px; height: 34px; border-radius: 17px;
+    border: 2px solid #4a5262; background-color: #1b2029;
+    justify-content: center; align-items: center; margin-right: 10px;
+  }
+  .checkOn { background-color: #2e9e5b; border: 2px solid #2e9e5b; }
+  .checkText { font-size: 22px; color: #ffffff; }
+
+  .body { width: 188px; flex-direction: column; }
+  .name { font-size: 19px; color: #f2f4f8; lines: 2; }
+  .nameDone { color: #6b7280; text-decoration: line-through; }
+  .sub { font-size: 13px; color: #7d8695; margin-top: 4px; }
+
+  .del {
+    width: 28px; height: 28px; border-radius: 14px;
+    background-color: #1b2029; justify-content: center; align-items: center;
+    margin-left: 6px;
+  }
+  .delText { font-size: 20px; color: #c3cad6; }
+
+  .empty { width: 100%; flex-direction: column; align-items: center; padding-top: 76px; }
+  .emptyTitle { font-size: 23px; color: #aab2c0; margin-top: 10px; }
+  .emptySub { font-size: 16px; color: #656e7d; margin-top: 8px; }
+
+  .ltPage { background-color: #e3ebf7; }
+  .ltLine { border-bottom-width: 0px; }
+  .ltCard { background-color: #ffffff; border: 1px solid #d3ddec; }
+  .ltText { color: #1a2536; }
+  .ltSub { color: #6c7a90; }
+
+  /* ===== 统一界面规范（与「关于」页一致） ===== */
+  .page { padding: 8px 14px 14px; }
+  .topbar { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0; margin-bottom: 16px; border-width: 0px; }
+  .header { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0; margin-bottom: 16px; border-bottom-width: 0px; }
+  .back { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .left { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .right { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .addBtn { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .sideSpace { width: 60px; height: 60px; }
+  .titles { flex: 1; flex-direction: column; align-items: center; }
+  .clock { font-size: 15px; font-weight: 600; }
+  .title { font-size: 28px; font-weight: 800; margin-top: 2px; }
+  .backText { font-size: 32px; }
+  .rightText { font-size: 32px; }
+  .addBtnText { font-size: 32px; }
+  .card { border-radius: 24px; }
+  .item { border-radius: 24px; }
+  .field { border-radius: 24px; }
+  .state { border-radius: 24px; }
+  .heroCard { border-radius: 24px; }
+  .btn { border-radius: 14px; }
+  .segBtn { border-radius: 14px; }
+
+  /* 首页：列表文字层级与其它页对齐 */
+  .card { padding: 10px 14px; }
+  .name { font-size: 19px; }
+  .sub { font-size: 13px; }
+
+  /* 字号层级协调 */
+  .clock { font-size: 18px; }
+  .name { font-size: 22px; }
+  .sub { font-size: 15px; }
+  .metaText { font-size: 16px; }
+  .status { font-size: 15px; }
+  .emptyTitle { font-size: 26px; }
+  .emptySub { font-size: 17px; }
+
+  /* ===== 启动过渡：主题读出来之前只画纯色块，不画整套界面 ===== */
+  .page { padding: 0; }
+  .bootView { width: 100%; flex: 1; }
+  .bootDark { background-color: #08090c; }
+  .bootLight { background-color: #e3ebf7; }
+  .realView { width: 100%; flex: 1; flex-direction: column; padding: 8px 14px 14px; }
+</style>
+
+<script>
+  import router from '@system.router'
+  import sb from '../../common/supabase.js'
+  import theme from '../../common/theme.js'
+  import notes from '../../common/notes.js'
+
+  const LOCAL_KEY = 'bianqian_todos_v1'
+  const OFFLINE_KEY = 'bianqian_offline_v1'
+  const PRIO_LABEL = ['低', '中', '高']
+  const PRIO_CLS = ['stripeLow', 'stripeMid', 'stripeHigh']
+
+  function niceDue(s) {
+    if (!s) return ''
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
+    if (m) return (+m[2]) + '.' + (+m[3])
+    return s
+  }
+  function clockText() {
+    const d = new Date()
+    const h = d.getHours() < 10 ? '0' + d.getHours() : '' + d.getHours()
+    const m = d.getMinutes() < 10 ? '0' + d.getMinutes() : '' + d.getMinutes()
+    return h + ':' + m
+  }
+
+  export default {
+    private: {
+      todos: [],
+      clock: '',
+      statusText: '加载中…',
+      bound: false,
+      offline: false,
+      ready: false,
+      booting: true,
+      bootCls: 'bootDark',
+      busy: false,
+      visible: false,
+      timer: null,
+      pendingDone: {},
+      tPage: '', tLine: '', tCard: '', tText: '', tSub: '',
+      light: false
+    },
+    computed: {
+      totalCount() { return this.todos.length },
+      doneCount() { return this.todos.filter((t) => t.done).length },
+      statusCls() {
+        const s = this.statusText || ''
+        if (s.indexOf('同步') >= 0 || s === '已同步') return 'statusOk'
+        if (s.indexOf('离线') >= 0 || s.indexOf('本地') >= 0) return 'statusWarn'
+        return ''
+      }
+    },
+    onInit() {
+      // 首帧同步画主题（onInit 早于首次渲染），启动块用同一主题色
+      try { theme.paintCached(this) } catch (e) {}
+      this.bootCls = this.light ? 'bootLight' : 'bootDark'
+      this.clock = clockText()
+      this.statusText = '同步中…'
+      this.ready = true
+    },
+    onReady() {
+      // 网络错误回调：任何云端请求失败都把具体错误码显示到状态栏，便于真机排查
+      sb.setNetErrorHandler((e) => {
+        const code = e && e.status != null ? e.status : (e && e.message ? e.message : 'ERR')
+        this.statusText = '网络错误 ' + code
+      })
+      // 云端拉取放第一位：即使主题/本地存储出问题，列表也一定能出来
+      this.syncFromCloud()
+      this.startPoll()
+      // 主题真正读出来之后再显示界面，避免整套 UI 深→浅闪一下
+      const showPage = () => { this.booting = false }
+      try { theme.applyTheme(this).then(showPage, showPage) } catch (e) { showPage() }
+      setTimeout(showPage, 1000) // 存储卡住也不能停在启动块
+      this.refreshFlags()
+      this.loadLocal()
+    },
+    onShow() {
+      this.visible = true
+      this.clock = clockText()
+      this.syncFromCloud()   // 从设置页点完同步返回，立刻再拉一次
+      this.startPoll()
+      try { theme.applyTheme(this) } catch (e) {}
+      this.refreshFlags()
+    },
+    onHide() { this.visible = false; this.stopPoll() },
+    onDestroy() { this.visible = false; this.stopPoll() },
+
+    async loadLocal() {
+      try {
+        const raw = await sb.storageGet(LOCAL_KEY)
+        let local = []
+        try { local = raw ? JSON.parse(raw) : [] } catch (e) { local = [] }
+        if (this.todos.length === 0) { this.todos = this.decorate(local || []); return }
+        // 云端数据已先到：只补回本地尚未推送的 pending 项，避免被覆盖丢失
+        const ids = {}
+        this.todos.forEach((t) => { ids[t.id] = true })
+        const extra = (local || []).filter((x) => x.pending && !ids[x.id])
+        if (extra.length) this.todos = this.todos.concat(this.decorate(extra))
+      } catch (e) {}
+    },
+    async refreshFlags() {
+      try {
+        this.bound = await sb.hasToken()
+        const v = await sb.storageGet(OFFLINE_KEY)
+        this.offline = v === '1'
+      } catch (e) {}
+    },
+    decorate(list) {
+      return (list || []).map((t, i) => {
+        const p = typeof t.priority === 'number' ? t.priority : 0
+        const due = t.due || ''            // 保留 ISO，避免回写本地时把日期退化成 11.8
+        const dueText = niceDue(due)
+        const title = t.title || t.text || ''
+        let sub
+        if (t.done) sub = '已完成'
+        else if (dueText) sub = dueText + ' · ' + (PRIO_LABEL[p] || '低') + '优先级'
+        else sub = (PRIO_LABEL[p] || '低') + '优先级'
+        return {
+          id: t.id, title: title, text: t.text || '', done: !!t.done,
+          priority: p, colorClass: PRIO_CLS[p] || 'stripeLow', due: due, dueText: dueText,
+          position: typeof t.position === 'number' ? t.position : i,
+          sub: sub, pending: !!t.pending,
+          cardCls: t.done ? 'cardDone' : '',
+          checkCls: t.done ? 'checkOn' : '',
+          checkMark: t.done ? '✓' : '',
+          nameCls: t.done ? 'nameDone' : ''
+        }
+      })
+    },
+    startPoll() {
+      this.stopPoll()
+      this.timer = setInterval(() => {
+        // 不再依赖 bound：首次读 token 失败时也要能自动重试
+        if (this.visible && !this.busy && !this.offline) this.syncFromCloud()
+      }, 6000)
+    },
+    stopPoll() {
+      if (this.timer) { clearInterval(this.timer); this.timer = null }
+    },
+    async saveLocal() {
+      await sb.storageSet(LOCAL_KEY, JSON.stringify(this.todos.map((t) => ({
+        id: t.id, title: t.title, text: t.text, priority: t.priority, due: t.due,
+        done: t.done, position: t.position, pending: !!t.pending
+      }))))
+    },
+    // 云端只有 id/text/done/position；本地新增的 title/priority/due 在合并时保留
+    merge(local, cloud) {
+      const byId = {}
+      ;(local || []).forEach((l) => { byId[l.id] = l })
+      const out = (cloud || []).map((r) => {
+        const l = byId[r.id] || {}
+        return {
+          id: r.id,
+          title: l.title || r.title || r.text || '',
+          text: r.text || '',
+          // 网页/桌面写入的优先级与截止日期也要在手环显示（以云端为准）
+          priority: typeof r.priority === 'number' ? r.priority : (typeof l.priority === 'number' ? l.priority : 0),
+          due: r.due || l.due || '',
+          done: !!r.done,
+          position: typeof r.position === 'number' ? r.position : 0,
+          pending: false
+        }
+      })
+      const ids = {}
+      ;(cloud || []).forEach((r) => { ids[r.id] = true })
+      // 只保留「本地新建、尚未推成功」的项；
+      // 云端已不存在的旧项说明被其它端删除了，必须丢弃。
+      ;(local || []).forEach((l) => { if (!ids[l.id] && l.pending) out.push(l) })
+      const pending = this.pendingDone || {}
+      return out.map((r) => Object.prototype.hasOwnProperty.call(pending, r.id)
+        ? Object.assign({}, r, { done: pending[r.id] })
+        : r)
+    },
+    // 联网成功后，把「没连手机时记在本地」的待办补传到云端。
+    // 传失败的继续保留 pending，下一轮 6 秒轮询自动重试，不需要用户手动操作。
+    async flushPending(cloudRows) {
+      let raw
+      try { raw = await sb.storageGet(LOCAL_KEY) } catch (e) { return 0 }
+      let list
+      try { list = raw ? JSON.parse(raw) : [] } catch (e) { return 0 }
+      if (!Array.isArray(list)) return 0
+      let has = false
+      for (let i = 0; i < list.length; i++) { if (list[i] && list[i].pending) { has = true; break } }
+      if (!has) return 0
+      const ids = {}
+      ;(cloudRows || []).forEach((r) => { ids[r.id] = true })
+      let changed = false
+      let uploaded = 0
+      for (let i = 0; i < list.length; i++) {
+        const it = list[i]
+        if (!it || !it.pending) continue
+        if (ids[it.id]) {
+          // 云端其实已经有了（上次传成功但没来得及清标记），只清本地标记
+          it.pending = false
+          changed = true
+          continue
+        }
+        try {
+          await sb.add(it.title || it.text || '', it.position || 0, it.id,
+            it.title || '', typeof it.priority === 'number' ? it.priority : 0, it.due || '')
+          if (it.done) { try { await sb.setDone(it.id, true) } catch (e2) {} }
+          it.pending = false
+          changed = true
+          uploaded++
+          // 本次 merge 也要看到它，否则刚传上去的项会被 merge 当成「云端没有」丢掉
+          ;(cloudRows || []).push({
+            id: it.id, text: it.text || '', title: it.title || '',
+            priority: typeof it.priority === 'number' ? it.priority : 0,
+            due: it.due || '', done: !!it.done, position: it.position || 0
+          })
+        } catch (e) {
+          break // 网络断了：剩下的保持 pending，等下一轮
+        }
+      }
+      if (changed) {
+        try { await sb.storageSet(LOCAL_KEY, JSON.stringify(list)) } catch (e) {}
+      }
+      return uploaded
+    },
+    async syncFromCloud() {
+      if (this.busy || this.offline) return
+      this.busy = true
+      try {
+        // 网页端解绑后自动退出：清 token、清列表、回绑定页
+        const st = await sb.deviceStatus()
+        if (st === 'revoked' || st === 'missing') {
+          await sb.unbind()
+          this.todos = []
+          this.statusText = '设备已解绑 · 请重新绑定'
+          router.push({ uri: '/pages/bind' })
+          return
+        }
+        const cloudRows = (await sb.pull()) || []
+        // 网络恢复（连上手机）后自动补传离线记录：待办 + 便签
+        const uploaded = await this.flushPending(cloudRows)
+        try { await notes.flush() } catch (e) {}
+        const merged = this.merge(this.todos, cloudRows)
+        merged.sort((a, b) => (a.position || 0) - (b.position || 0))
+        // 先渲染，再后台落盘：storage 慢/卡都不影响列表出现
+        this.todos = this.decorate(merged)
+        this.statusText = uploaded
+          ? '已同步 · 补传 ' + uploaded + ' 条离线记录'
+          : (this.todos.length ? '已同步' : '已同步 · 云端 0 条')
+        this.saveLocal()
+      } catch (e) {
+        const code = e && e.status != null ? e.status : (e && e.message ? e.message : 'ERR')
+        this.statusText = (this.todos.length ? '离线·本地可用 · ' : '') + '网络错误 ' + code
+        console.log('[便签] 拉取失败 ' + code)
+      } finally {
+        this.busy = false
+      }
+    },
+    async toggle(idx) {
+      const cur = this.todos[idx]
+      if (!cur || !this.ready) return
+      const next = !cur.done
+      this.todos = this.todos.map((t, i) => i === idx ? Object.assign({}, t, {
+        done: next,
+        sub: next ? '已完成' : this.subOf(t),
+        cardCls: next ? 'cardDone' : '',
+        checkCls: next ? 'checkOn' : '',
+        checkMark: next ? '✓' : '',
+        nameCls: next ? 'nameDone' : ''
+      }) : t)
+      this.pendingDone[cur.id] = next
+      await this.saveLocal()
+      if (!this.bound || this.offline) { this.statusText = '本地已存'; return }
+      this.statusText = '同步中…'
+      try {
+        await sb.setDone(cur.id, next)
+        delete this.pendingDone[cur.id]
+        this.statusText = '已同步'
+      } catch (e) {
+        this.statusText = '本地已存 · 待同步'
+      }
+    },
+    subOf(t) {
+      const d = niceDue(t.due || '')
+      if (d) return d + ' · ' + (PRIO_LABEL[t.priority] || '低') + '优先级'
+      return (PRIO_LABEL[t.priority] || '低') + '优先级'
+    },
+    async remove(idx) {
+      const cur = this.todos[idx]
+      if (!cur || !this.ready) return
+      this.todos = this.todos.filter((t, i) => i !== idx).map((t, i) => Object.assign({}, t, { position: i }))
+      await this.saveLocal()
+      if (!this.bound || this.offline) return
+      try {
+        await sb.remove(cur.id)
+        this.statusText = '已同步'
+      } catch (e) {
+        this.statusText = '本地已删 · 待同步'
+      }
+    },
+    goAdd() { router.push({ uri: '/pages/add' }) },
+    goSettings() { router.push({ uri: '/pages/settings' }) }
+  }
+</script>

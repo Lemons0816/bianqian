@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:" />
+  <title>待办清单</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="lemon" data-dock="top">
+  <!-- 收起后露在屏幕外的"把手"，按吸附方向显示对应的一个 -->
+  <div class="handle h-top"><i></i></div>
+  <div class="handle h-bottom"><i></i></div>
+  <div class="handle h-left"><i></i></div>
+  <div class="handle h-right"><i></i></div>
+
+  <div class="card">
+    <div class="titlebar">
+      <div class="title" id="title" title="双击重命名">待办清单</div>
+      <div class="tabs">
+        <button class="tab on" data-tab="todo">清单</button>
+        <button class="tab" data-tab="note">便签</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="count" id="count">0/0</div>
+      <span class="cloud c-off" id="cloud" title="云同步">☁</span>
+      <button class="mini" id="btnSettings" title="设置">⚙</button>
+      <button class="mini" id="btnMenu" title="菜单（右键也可）">⋯</button>
+    </div>
+
+    <div class="progress"><i id="bar"></i></div>
+
+    <div class="body">
+      <div class="list" id="list"></div>
+      <div class="empty" id="empty">还没有事项<br /><span>在下面输入框里添加第一条吧</span></div>
+      <div class="addwrap">
+        <input class="add" id="add" type="text" maxlength="120"
+               placeholder="添加一项，回车确认" spellcheck="false" />
+        <button class="add-detail" id="addDetailBtn" title="新建待办（名称 / 优先级 / 截止日期）">＋</button>
+      </div>
+    </div>
+
+    <div class="note-pane" id="notePane" hidden>
+      <div class="note-bar">
+        <select id="memoPick" class="memo-pick" title="切换便签"></select>
+        <button id="memoNew" class="memo-btn" title="新建便签">＋</button>
+        <button id="memoDel" class="memo-btn" title="删除当前便签">✕</button>
+      </div>
+      <div class="note-hint">便签 · 三端云同步（不参与提醒）</div>
+      <input id="memoTitle" class="memo-title" type="text" maxlength="60" placeholder="标题" spellcheck="false" />
+      <textarea id="noteText" spellcheck="false" placeholder="写点什么…"></textarea>
+    </div>
+  </div>
+
+  <!-- 新建待办弹窗：放在 .card 外，避免 card 的 backdrop-filter 让 fixed 相对卡片定位 -->
+  <div id="newTodoView" class="nt-overlay" hidden>
+    <div class="nt-card">
+      <div class="nt-title">新建待办</div>
+      <input id="ntName" class="nt-input" type="text" maxlength="60"
+             placeholder="名称，如 买牛奶" spellcheck="false" />
+      <div class="nt-label">优先级</div>
+      <div class="nt-seg" id="ntPrio">
+        <button class="on" data-p="0">低</button>
+        <button data-p="1">中</button>
+        <button data-p="2">高</button>
+      </div>
+      <div class="nt-label">截止日期</div>
+      <div class="nt-due" id="ntDue">
+        <button class="on" data-d="0">无</button>
+        <button data-d="1">今天</button>
+        <button data-d="2">明天</button>
+        <button data-d="3">3天</button>
+        <button data-d="4">一周</button>
+      </div>
+      <div class="nt-btns">
+        <button id="ntCancel">取消</button>
+        <button id="ntSave" class="primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 云端登录覆盖层：未登录时显示，登录/注册后隐藏 -->
+  <div id="loginOverlay" class="login-overlay" hidden>
+    <div class="login-box">
+      <div class="login-title" id="loginTitle">欢迎使用便签 · 注册或登录</div>
+      <div class="login-sub" id="loginSub">登录云端账号，桌面 / 网页 / 手环同步</div>
+      <input id="loginEmail" class="login-input" type="email" placeholder="邮箱" spellcheck="false" />
+      <input id="loginPass" class="login-input" type="password" placeholder="密码（至少 6 位）" />
+      <div id="loginErr" class="login-err"></div>
+      <div class="login-btns">
+        <button id="btnSignup" class="login-btn primary">注册</button>
+        <button id="btnLogin" class="login-btn">登录</button>
+      </div>
+      <button id="btnSkip" class="login-skip">暂不登录，仅本地使用</button>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

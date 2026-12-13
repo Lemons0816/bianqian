@@ -1,0 +1,353 @@
+<template>
+  <div class="page {{tPage}}">
+    <div class="topbar">
+      <div class="back {{tCard}}" onclick="goBack"><text class="backText {{tText}}">‹</text></div>
+      <div class="titles">
+        <text class="clock {{tSub}}">{{clock}}</text>
+        <text class="title {{tText}}">设置</text>
+      </div>
+      <div class="moreBtn {{tCard}}" onclick="openAbout"><text class="moreText {{tText}}">···</text></div>
+    </div>
+
+    <scroll class="listScroll" scroll-y="true">
+      <div class="list">
+      <div class="item {{tCard}}" onclick="goHome">
+        <div class="itemBody">
+          <text class="itemTitle {{tText}}">待办清单</text>
+          <text class="itemSub {{tSub}}">返回待办列表</text>
+        </div>
+        <text class="arrow">›</text>
+      </div>
+
+      <div class="item {{tCard}}" onclick="openNotes">
+        <div class="itemBody">
+          <text class="itemTitle {{tText}}">便签</text>
+          <text class="itemSub {{tSub}}">随手记 · 三端同步</text>
+        </div>
+        <text class="arrow">›</text>
+      </div>
+
+      <div class="item {{tCard}}" onclick="doSync">
+        <div class="itemBody">
+          <text class="itemTitle {{tText}}">同步数据</text>
+          <text class="itemSub {{tSub}}">{{syncSub}}</text>
+        </div>
+        <text class="arrow">›</text>
+      </div>
+
+      <div class="item {{tCard}}" onclick="openBind">
+        <div class="itemBody">
+          <text class="itemTitle {{tText}}">云端账号</text>
+          <text class="itemSub {{cloudCls}}">{{cloudSub}}</text>
+        </div>
+        <text class="arrow">›</text>
+      </div>
+
+      <div class="item {{tCard}}">
+        <div class="itemBody itemBodySeg">
+          <text class="itemTitle {{tText}}">外观</text>
+          <text class="itemSub {{tSub}}">{{themeSub}}</text>
+        </div>
+        <!-- 用 if 切换两套静态按钮：Vela 上 <text> 的动态 class 会失效导致文字隐身 -->
+        <div class="seg {{segBoxCls}}">
+          <div class="segBtn segOn" if="{{!light}}" onclick="setTheme(false)">
+            <text class="segOnText">深色</text>
+          </div>
+          <div class="segBtn segOffLight" if="{{light}}" onclick="setTheme(false)">
+            <text class="segOffLightText">深色</text>
+          </div>
+          <div class="segBtn segOn" if="{{light}}" onclick="setTheme(true)">
+            <text class="segOnText">浅色</text>
+          </div>
+          <div class="segBtn segOffDark" if="{{!light}}" onclick="setTheme(true)">
+            <text class="segOffDarkText">浅色</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="item {{tCard}}">
+        <div class="itemBody itemBodySeg">
+          <text class="itemTitle {{tText}}">离线模式</text>
+          <text class="itemSub {{tSub}}">{{offlineSub}}</text>
+        </div>
+        <div class="seg {{segBoxCls}}">
+          <div class="segBtn segOn" if="{{!offline}}" onclick="setMode(false)">
+            <text class="segOnText">在线</text>
+          </div>
+          <div class="segBtn segOffLight" if="{{offline && light}}" onclick="setMode(false)">
+            <text class="segOffLightText">在线</text>
+          </div>
+          <div class="segBtn segOffDark" if="{{offline && !light}}" onclick="setMode(false)">
+            <text class="segOffDarkText">在线</text>
+          </div>
+          <div class="segBtn segOn" if="{{offline}}" onclick="setMode(true)">
+            <text class="segOnText">离线</text>
+          </div>
+          <div class="segBtn segOffLight" if="{{!offline && light}}" onclick="setMode(true)">
+            <text class="segOffLightText">离线</text>
+          </div>
+          <div class="segBtn segOffDark" if="{{!offline && !light}}" onclick="setMode(true)">
+            <text class="segOffDarkText">离线</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="item {{tCard}}" onclick="diagnose">
+        <div class="itemBody">
+          <text class="itemTitle {{tText}}">网络诊断</text>
+          <text class="itemSub {{tSub}}">{{diag || '测 http 与 https 能否联网'}}</text>
+        </div>
+      </div>
+
+      <div class="item {{tCard}}" onclick="openAbout">
+        <div class="itemBody">
+          <text class="itemTitle {{tText}}">关于</text>
+          <text class="itemSub {{tSub}}">1.1.8 · 查看参与人员</text>
+        </div>
+        <text class="arrow">›</text>
+      </div>
+      </div>
+    </scroll>
+
+    <text class="toast">{{toast}}</text>
+  </div>
+</template>
+
+<style>
+  /* ===== 设置页：设计稿式大卡片 + 纵向滚动 =====
+     关键：<scroll> 只给「可视高度」，内部 .list 必须是内容撑开的真实高度。
+     一旦给 .list 写 flex:1，它会被锁成 scroll 的高度，8 张卡片被均分压扁
+     （文字上下被裁、既滚不动也点不准）——截图里的问题就是这么来的。 */
+  .page {
+    width: 100%; flex: 1; flex-direction: column;
+    background-color: #08090c; padding: 8px 14px 14px;
+  }
+
+  /* 顶栏：与全项目统一（60px 圆按钮 / 28px 标题 / 18px 时钟） */
+  .topbar {
+    width: 100%; height: 60px; flex-direction: row;
+    align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .back {
+    width: 60px; height: 60px; border-radius: 30px;
+    background-color: #161b24; border-width: 0px;
+    justify-content: center; align-items: center;
+  }
+  .backText { font-size: 32px; color: #ffffff; }
+  .sideSpace { width: 60px; height: 60px; }
+  .titles { flex: 1; flex-direction: column; align-items: center; }
+  .clock { font-size: 18px; color: #8b93a2; font-weight: 600; }
+  .title { font-size: 28px; color: #eaf1ff; font-weight: 800; margin-top: 2px; }
+
+  /* 可视区 356px：480 - 上8 - 下14 - 顶栏60 - 间距10 - 提示20 ≈ 368 */
+  .listScroll { width: 100%; height: 356px; }
+  /* 8 张 × (100 高 + 12 间距) = 896，再留 16px 底部余量 */
+  .list { width: 100%; height: 912px; flex-direction: column; }
+
+  /* 一屏约 3 张大卡片，每张 100px 高 —— 点击区域够大、文字不再被裁 */
+  .item {
+    width: 100%; height: 100px;
+    flex-direction: row; align-items: center; justify-content: space-between;
+    padding: 0 16px; margin-bottom: 12px;
+    border-radius: 24px; background-color: #1c1c1c; border-width: 0px;
+  }
+  .itemBody { width: 240px; height: 100px; flex-direction: column; justify-content: center; }
+  .itemBodySeg { width: 158px; }
+  .itemTitle { font-size: 26px; color: #eef2f8; font-weight: 700; }
+  .itemSub { font-size: 16px; color: #7d8695; margin-top: 4px; }
+  .arrow { width: 24px; font-size: 28px; color: #5c6472; text-align: center; }
+
+  .seg {
+    width: 104px; height: 44px; flex-direction: row; align-items: center;
+    background-color: #1b2029; border-radius: 14px; padding: 4px; border-width: 0px;
+  }
+  .segBtn { width: 48px; height: 36px; border-radius: 12px; justify-content: center; align-items: center; }
+  /* 开关配色跟随主题：浅色界面用浅灰控件，深色界面用深灰控件 */
+  .segBoxLight { background-color: #e7edf6; }
+  .segBoxDark { background-color: #1b2029; }
+  .segOn { background-color: #2e9e5b; }
+  /* 不用 transparent：Vela 下未选中的按钮会整块消失，必须给明确底色 */
+  .segOffLight { background-color: #cdd8e8; }
+  .segOffDark { background-color: #394150; }
+  .segOnText { font-size: 14px; color: #ffffff; font-weight: 700; }
+  .segOffLightText { font-size: 14px; color: #3a465c; }
+  .segOffDarkText { font-size: 14px; color: #d5dce8; }
+
+  .toast { width: 100%; height: 18px; font-size: 13px; color: #e3b341; text-align: center; margin-top: 2px; }
+
+  /* 浅色主题：白卡、无边框，避免「框很明显」 */
+  .ltPage { background-color: #e3ebf7; }
+  .ltLine { border-bottom-width: 0px; }
+  .ltCard { background-color: #ffffff; border-width: 0px; }
+  .ltText { color: #1a2536; }
+  .ltSub { color: #6c7a90; }
+
+  /* 状态色放最后，优先级高于主题灰色 */
+  .subOk { color: #45c98d; }
+  .subNormal { color: #7d8695; }
+  /* 设计稿：右上圆形「更多」按钮 */
+  .moreBtn { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .moreText { font-size: 30px; font-weight: 700; }
+</style>
+
+<script>
+  function clockText() {
+    const d = new Date()
+    const h = d.getHours() < 10 ? '0' + d.getHours() : '' + d.getHours()
+    const m = d.getMinutes() < 10 ? '0' + d.getMinutes() : '' + d.getMinutes()
+    return h + ':' + m
+  }
+  import router from '@system.router'
+  import sb from '../../common/supabase.js'
+  import theme from '../../common/theme.js'
+  import sysFetch from '@system.fetch'
+
+  const OFFLINE_KEY = 'bianqian_offline_v1'
+  const LOCAL_KEY = 'bianqian_todos_v1'
+
+  export default {
+    private: {
+      clock: '',
+      bound: false,
+      offline: false,
+      toast: '',
+      busy: false,
+      refreshing: false,
+      toastTimer: null,
+      tPage: '', tLine: '', tCard: '', tText: '', tSub: '',
+      light: false,
+      diag: '',
+      diagBusy: false
+    },
+    computed: {
+      // 开关容器配色跟随主题；按钮选中态改用模板里的 if + 静态按钮：
+      // Vela 上动态 class 不刷新，<text> 的动态 class 更会让文字直接隐身。
+      segBoxCls() { return this.light ? 'segBoxLight' : 'segBoxDark' },
+      cloudCls() { return this.bound ? 'subOk' : 'subNormal' },
+      cloudSub() { return this.bound ? '已绑定 · 点此管理' : '未绑定 · 点此绑定' },
+      offlineSub() { return this.offline ? '离线 · 不同步' : '在线 · 自动同步' },
+      syncSub() {
+        if (this.busy) return '同步中…'
+        return this.bound ? '与云端同步内容' : '未绑定 · 点此重试读取'
+      },
+      themeSub() { return this.light ? '当前：浅色' : '当前：深色' }
+    },
+    onInit() {
+      // 首帧同步画主题：点「设置」进本页时不再先深后浅
+      try { theme.paintCached(this) } catch (e) {}
+    },
+    async onReady() { await this.refresh() },
+    async onShow() { this.clock = clockText(); await this.refresh() },
+    async refresh() {
+      // onReady/onShow 会连着触发，避免重入导致状态被旧结果覆盖
+      if (this.refreshing) return
+      this.refreshing = true
+      try {
+        await theme.applyTheme(this)
+        // 网页端解绑后自动退出到绑定页
+        const st = await sb.deviceStatus()
+        if (st === 'revoked' || st === 'missing') {
+          await sb.unbind()
+          router.push({ uri: '/pages/bind' })
+          this.refreshing = false
+          return
+        }
+        this.bound = await sb.hasToken()
+        const v = await sb.storageGet(OFFLINE_KEY)
+        this.offline = v === '1'
+      } catch (e) {}
+      this.syncBtns()
+      // 网络错误回调：任何云端请求失败都弹出具体错误码，方便真机排查（如 https 被挡）
+      sb.setNetErrorHandler((e) => {
+        const code = e && e.status != null ? e.status : (e && e.message ? e.message : 'ERR')
+        this.flash('网络错误: ' + code)
+      })
+      this.refreshing = false
+    },
+    flash(msg) {
+      this.toast = msg
+      if (this.toastTimer) clearTimeout(this.toastTimer)
+      this.toastTimer = setTimeout(() => { this.toast = ''; this.toastTimer = null }, 3000)
+    },
+    syncBtns() {
+      // 选中态与开关配色已全部改为 computed，随 light / offline / bound 自动刷新。
+      // 早期把它们写进普通 data 字段，Vela 不触发视图更新，导致副标题是「当前：浅色」
+      // 但高亮还停在「深色」上（离线开关同理）。此函数保留仅为兼容既有调用点。
+    },
+    // 切换立即生效，持久化放后台，不再 await（storage 回调丢失也不会卡住点击）
+    async setTheme(v) {
+      this.light = !!v
+      // 先同步把本页刷成目标主题，再等落盘；await 保证返回首页前 storage 已写好
+      try { theme.paint(this, this.light) } catch (e) {}
+      this.syncBtns()
+      this.flash(this.light ? '已切换为浅色模式' : '已切换为深色模式')
+      try { await theme.writeTheme(this.light ? 'light' : 'dark') } catch (e) {}
+    },
+    setMode(v) {
+      this.offline = !!v
+      sb.storageSet(OFFLINE_KEY, this.offline ? '1' : '0')
+      this.syncBtns()
+      this.flash(this.offline ? '已切换为离线模式' : '已切换为在线模式')
+    },
+    async doSync() {
+      if (this.busy) return
+      if (!this.bound) {
+        // 再确认一次，避免页面刷新时 storage 读取超时造成误判
+        this.bound = await sb.hasToken()
+        this.syncBtns()
+        if (!this.bound) { this.flash('未绑定 · 点「云端账号」用网页 8 位码绑定'); return }
+      }
+      if (this.offline) { this.flash('离线模式已开启，已跳过同步'); return }
+      this.busy = true
+      this.flash('同步中…')
+      try {
+        const rows = await sb.pull()
+        // 云端结果直接落到本地清单：返回待办清单页即使再次拉取变慢也能立刻显示
+        try {
+          const local = (rows || []).map((r) => ({
+            id: r.id, title: r.title || r.text || '', text: r.text || '',
+            priority: typeof r.priority === 'number' ? r.priority : 0,
+            due: r.due || '', done: !!r.done,
+            position: typeof r.position === 'number' ? r.position : 0,
+            pending: false
+          }))
+          sb.storageSet(LOCAL_KEY, JSON.stringify(local))
+        } catch (e2) {}
+        this.flash('同步完成 · 云端 ' + ((rows || []).length) + ' 条')
+      } catch (e) {
+        const code = e && e.status != null ? e.status : (e && e.message ? e.message : '未知')
+        this.flash('同步失败 · 错误 ' + code)
+      } finally {
+        this.busy = false
+      }
+    },
+    openBind() { router.push({ uri: '/pages/bind' }) },
+    openAbout() { router.push({ uri: '/pages/about' }) },
+    openNotes() { router.push({ uri: '/pages/notes' }) },
+    goHome() { router.back() },
+    goBack() { router.back() },
+    diagnose() {
+      if (this.diagBusy) return
+      this.diagBusy = true
+      this.diag = '诊断中…（约 8 秒，保持小米运动健康在前台）'
+      const test = (url) => new Promise((resolve) => {
+        let done = false
+        const fin = (v) => { if (!done) { done = true; resolve(v) } }
+        setTimeout(() => fin('超时'), 8000)
+        sysFetch.fetch({ url: url, method: 'GET' }).then((r) => {
+          const d = r.data || {}
+          const code = d.code != null ? d.code : d.statusCode
+          fin(String(code))
+        }).catch(() => fin('失败'))
+      })
+      Promise.all([
+        test('http://example.com'),
+        test('https://example.com')
+      ]).then((res) => {
+        this.diag = 'HTTP=' + res[0] + ' ｜ HTTPS=' + res[1]
+        this.diagBusy = false
+      })
+    }
+  }
+</script>

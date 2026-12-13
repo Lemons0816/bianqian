@@ -1,0 +1,30 @@
+{
+  "package": "com.lemons0816.bianqian",
+  "name": "便签",
+  "icon": "/assets/icon.png",
+  "versionName": "1.1.8",
+  "versionCode": 8,
+  "minAPILevel": 1,
+  "deviceTypeList": ["watch"],
+  "features": [
+    { "name": "system.fetch" },
+    { "name": "system.router" },
+    { "name": "system.storage" }
+  ],
+  "config": {
+    "logLevel": "debug",
+    "designWidth": 336
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": { "component": "index" },
+      "pages/add": { "component": "index" },
+      "pages/settings": { "component": "index" },
+      "pages/bind": { "component": "index" },
+      "pages/about": { "component": "index" },
+      "pages/notes": { "component": "index" },
+      "pages/note-edit": { "component": "index" }
+    }
+  }
+}

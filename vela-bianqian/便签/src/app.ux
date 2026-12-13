@@ -1,0 +1,20 @@
+<template>
+  <div class="app">
+    <router></router>
+  </div>
+</template>
+
+<style>
+  .app {
+    flex: 1;
+    background-color: #f2f3f5;
+  }
+</style>
+
+<script>
+  export default {
+    onCreate() {
+      // 应用级初始化（可选）
+    }
+  }
+</script>

@@ -1,0 +1,257 @@
+<template>
+  <div class="page {{tPage}}">
+    <div class="topbar">
+      <div class="back {{tCard}}" onclick="goBack"><text class="backText {{tText}}">‹</text></div>
+      <div class="titles">
+        <text class="clock {{tSub}}">{{clock}}</text>
+        <text class="title {{tText}}">云端账号</text>
+      </div>
+      <div class="sideSpace"></div>
+    </div>
+
+    <!-- 已绑定：状态 + 管理按钮 -->
+    <div class="state {{stateCls}} {{tCard}}" if="{{bound && !showPad}}">
+      <text class="stateTitle {{stateTitleCls}} {{tText}}">✓ 已绑定</text>
+      <text class="stateSub {{tSub}}">清单已跟随网页端当前账号</text>
+    </div>
+    <div class="btnRow" if="{{bound && !showPad}}">
+      <div class="btn btnGhost {{tCard}}" onclick="startRebind"><text class="btnText {{tText}}">重新绑定</text></div>
+      <div class="btn btnDanger {{tCard}}" onclick="unbind"><text class="dangerText">解除绑定</text></div>
+    </div>
+
+    <!-- 未绑定 / 重新绑定：步骤 + 输码 -->
+    <div class="steps {{tCard}}" if="{{!bound || showPad}}">
+      <text class="stepTitle {{tText}}">绑定步骤</text>
+      <text class="stepLine {{tSub}}">1. 手机/电脑打开便签网页并登录</text>
+      <text class="stepLine {{tSub}}">2. 点「绑定手环」，获取 8 位码</text>
+      <text class="stepLine {{tSub}}">3. 在下方输入该码，点确定</text>
+    </div>
+
+    <div class="codeArea" if="{{!bound || showPad}}">
+      <div class="codebox {{tCard}}">
+        <text class="codeText">{{codeDisplay}}</text>
+      </div>
+      <text class="msg">{{msg}}</text>
+
+      <div class="pad">
+        <div class="prow">
+          <div class="key {{tCard}}" onclick="tap('1')"><text class="keyText {{tText}}">1</text></div>
+          <div class="key {{tCard}}" onclick="tap('2')"><text class="keyText {{tText}}">2</text></div>
+          <div class="key {{tCard}}" onclick="tap('3')"><text class="keyText {{tText}}">3</text></div>
+        </div>
+        <div class="prow">
+          <div class="key {{tCard}}" onclick="tap('4')"><text class="keyText {{tText}}">4</text></div>
+          <div class="key {{tCard}}" onclick="tap('5')"><text class="keyText {{tText}}">5</text></div>
+          <div class="key {{tCard}}" onclick="tap('6')"><text class="keyText {{tText}}">6</text></div>
+        </div>
+        <div class="prow">
+          <div class="key {{tCard}}" onclick="tap('7')"><text class="keyText {{tText}}">7</text></div>
+          <div class="key {{tCard}}" onclick="tap('8')"><text class="keyText {{tText}}">8</text></div>
+          <div class="key {{tCard}}" onclick="tap('9')"><text class="keyText {{tText}}">9</text></div>
+        </div>
+        <div class="prow">
+          <div class="key keySoft {{tCard}}" onclick="del()"><text class="keyText {{tText}}">←</text></div>
+          <div class="key {{tCard}}" onclick="tap('0')"><text class="keyText {{tText}}">0</text></div>
+          <div class="key keyPrimary" onclick="confirmCode"><text class="keyText">确定</text></div>
+        </div>
+      </div>
+
+      <div class="cancelRow" if="{{showPad}}">
+        <div class="btn btnWide btnGhost {{tCard}}" onclick="cancelRebind"><text class="btnText {{tText}}">取消</text></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%; flex: 1; flex-direction: column;
+    background-color: #08090c; padding: 12px 16px 12px;
+  }
+  .topbar {
+    width: 100%; flex-direction: row; align-items: center;
+    padding: 2px 2px 10px; margin-bottom: 10px;
+  }
+  .back {
+    width: 36px; height: 36px; border-radius: 18px; background-color: #161b24;
+    border: 1px solid #232a36;
+    justify-content: center; align-items: center; margin-right: 12px;
+  }
+  .backText { font-size: 27px; color: #ffffff; }
+  .title { font-size: 25px; color: #eaf1ff; font-weight: 800; }
+
+  .state {
+    width: 100%; flex-direction: column; padding: 12px 14px; margin-bottom: 10px;
+    border-radius: 15px; background-color: #1c1c1c; border: 1px solid #1c2230;
+  }
+  .stateOk { border: 1px solid #1f3a2a; background-color: #101a14; }
+  .stateTitle { font-size: 21px; color: #f2f4f8; font-weight: 700; }
+  .titleOk { color: #45c98d; }
+  .stateSub { font-size: 14px; color: #8b93a2; margin-top: 5px; }
+
+  .btnRow { width: 100%; flex-direction: row; justify-content: space-between; margin-bottom: 6px; }
+  .btn { width: 146px; height: 42px; border-radius: 13px; justify-content: center; align-items: center; }
+  .btnGhost { background-color: #161b24; border: 1px solid #2a3340; }
+  .btnDanger { background-color: #1b2029; border: 1px solid #3a2428; }
+  .btnWide { width: 100%; }
+  .btnText { font-size: 17px; color: #f2f4f8; font-weight: 600; }
+  .dangerText { font-size: 17px; color: #d98a8a; }
+
+  .steps {
+    width: 100%; flex-direction: column; padding: 11px 13px; margin-bottom: 8px;
+    border-radius: 13px; background-color: #0e1218; border: 1px solid #1a1f29;
+  }
+  .stepTitle { font-size: 16px; color: #9aa3b2; font-weight: 700; margin-bottom: 5px; }
+  .stepLine { font-size: 14px; color: #79818f; margin-bottom: 3px; }
+
+  .codeArea { width: 100%; flex-direction: column; }
+  .codebox {
+    width: 100%; height: 48px; border-radius: 12px;
+    background-color: #0e1117; border: 1px solid #232a36;
+    justify-content: center; align-items: center;
+  }
+  .codeText { font-size: 24px; color: #7aa5f5; letter-spacing: 3px; font-weight: 700; }
+  .msg { width: 100%; font-size: 14px; color: #e3b341; text-align: center; height: 20px; margin-top: 5px; }
+
+  .pad { width: 100%; flex-direction: column; margin-top: 2px; }
+  .prow { width: 100%; flex-direction: row; justify-content: space-between; margin-bottom: 6px; }
+  .key {
+    width: 94px; height: 40px; border-radius: 11px; background-color: #161b24;
+    border: 1px solid #232a36;
+    justify-content: center; align-items: center;
+  }
+  .keySoft { background-color: #1b2029; }
+  .keyPrimary { background-color: #3b6fe0; border-width: 0px; }
+  .keyText { font-size: 21px; color: #ffffff; font-weight: 600; }
+
+  .cancelRow { width: 100%; margin-top: 5px; }
+
+  .ltPage { background-color: #e3ebf7; }
+  .ltLine { border-bottom-width: 0px; }
+  .ltCard { background-color: #ffffff; border: 1px solid #d3ddec; }
+  .ltText { color: #1a2536; }
+  .ltSub { color: #6c7a90; }
+
+  /* ===== 统一界面规范（与「关于」页一致） ===== */
+  .page { padding: 8px 14px 14px; }
+  .topbar { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0; margin-bottom: 16px; border-width: 0px; }
+  .header { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 0; margin-bottom: 16px; border-bottom-width: 0px; }
+  .back { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .left { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .right { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .addBtn { width: 60px; height: 60px; border-radius: 30px; justify-content: center; align-items: center; }
+  .sideSpace { width: 60px; height: 60px; }
+  .titles { flex: 1; flex-direction: column; align-items: center; }
+  .clock { font-size: 15px; font-weight: 600; }
+  .title { font-size: 28px; font-weight: 800; margin-top: 2px; }
+  .backText { font-size: 32px; }
+  .rightText { font-size: 32px; }
+  .addBtnText { font-size: 32px; }
+  .card { border-radius: 24px; }
+  .item { border-radius: 24px; }
+  .field { border-radius: 24px; }
+  .state { border-radius: 24px; }
+  .heroCard { border-radius: 24px; }
+  .btn { border-radius: 14px; }
+  .segBtn { border-radius: 14px; }
+
+  .clock { font-size: 18px; }
+  .stateTitle { font-size: 22px; }
+  .stateSub { font-size: 16px; }
+</style>
+
+<script>
+  function clockText() {
+    const d = new Date()
+    const h = d.getHours() < 10 ? '0' + d.getHours() : '' + d.getHours()
+    const m = d.getMinutes() < 10 ? '0' + d.getMinutes() : '' + d.getMinutes()
+    return h + ':' + m
+  }
+  function codeText(code) {
+    const c = code || ''
+    let s = ''
+    for (let i = 0; i < 8; i++) s += (c.charAt(i) || '_') + ' '
+    return s.trim()
+  }
+  import router from '@system.router'
+  import sb from '../../common/supabase.js'
+  import theme from '../../common/theme.js'
+
+  export default {
+    private: {
+      clock: '',
+      code: '',
+      codeDisplay: '_ _ _ _ _ _ _ _',
+      bound: false,
+      showPad: false,
+      msg: '',
+      busy: false,
+      tPage: '', tLine: '', tCard: '', tText: '', tSub: '',
+      light: false,
+      stateCls: 'stateOk',
+      stateTitleCls: 'titleOk'
+    },
+    onInit() {
+      // 首帧就把占位符写进数据字段：部分 Vela 运行时 computed 不随 private 变化重算
+      this.codeDisplay = codeText(this.code)
+    },
+    syncCode() { this.codeDisplay = codeText(this.code) },
+    async onReady() {
+      this.syncCode()
+      await theme.applyTheme(this)
+      this.bound = await sb.hasToken()
+      this.showPad = !this.bound
+    },
+    async onShow() {
+      this.clock = clockText()
+      await theme.applyTheme(this)
+      this.bound = await sb.hasToken()
+      if (this.bound) this.showPad = false
+      this.syncCode()
+    },
+    onDestroy() { this.busy = false },
+    startRebind() { this.showPad = true; this.code = ''; this.msg = ''; this.syncCode() },
+    cancelRebind() { this.showPad = false; this.code = ''; this.msg = ''; this.syncCode() },
+    tap(n) {
+      if (this.code.length >= 8) return
+      this.code = this.code + n
+      this.syncCode()
+      this.msg = ''
+      // 便于区分「点击没到 JS」和「到了 JS 但屏幕没刷新」
+      console.log('[便签] bind key len=' + this.code.length)
+    },
+    del() { this.code = this.code.slice(0, -1); this.syncCode() },
+    async confirmCode() {
+      if (this.busy) return
+      if (this.code.length !== 8) { this.msg = '请输入 8 位数字'; return }
+      this.busy = true
+      this.msg = '绑定中…'
+      console.log('[便签] bind submit')
+      try {
+        await sb.bind(this.code)
+        this.bound = true
+        this.showPad = false
+        this.code = ''
+        this.syncCode()
+        this.msg = '绑定成功 · 返回设置即可同步'
+        // 绑定状态已写入内存缓存，返回设置页会立即显示「已绑定」
+        setTimeout(() => { router.back() }, 700)
+      } catch (e) {
+        const code = e && (e.status || e.code)
+        if (code === 404) this.msg = '绑定失败：服务端未部署 bind_device'
+        else if (code === 400 || code === 401) this.msg = '绑定失败：码无效或已过期，请重新生成'
+        else this.msg = '绑定失败：网络不通，请重试'
+        this.busy = false
+      }
+    },
+    async unbind() {
+      await sb.unbind()
+      this.bound = false
+      this.showPad = true
+      this.code = ''
+      this.syncCode()
+      this.msg = '已解除绑定，请输入新短码'
+    },
+    goBack() { router.back() }
+  }
+</script>

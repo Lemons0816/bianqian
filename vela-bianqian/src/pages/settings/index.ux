@@ -1,0 +1,144 @@
+<template>
+  <div class="page">
+    <div class="topbar">
+      <div class="back" onclick="goBack"><text class="backText">‹</text></div>
+      <text class="title">设置</text>
+    </div>
+
+    <div class="state">
+      <text class="stateTitle">{{bound ? '已绑定账号' : '未绑定账号'}}</text>
+      <text class="stateSub">{{bound ? '清单会跟随网页端当前账号' : '在网页端点「绑定手环」获取 8 位码'}}</text>
+    </div>
+
+    <div class="codebox">
+      <text class="codeText">{{codeDisplay}}</text>
+    </div>
+    <text class="msg">{{msg}}</text>
+
+    <div class="pad">
+      <div class="prow">
+        <div class="key" onclick="tap('1')"><text class="keyText">1</text></div>
+        <div class="key" onclick="tap('2')"><text class="keyText">2</text></div>
+        <div class="key" onclick="tap('3')"><text class="keyText">3</text></div>
+      </div>
+      <div class="prow">
+        <div class="key" onclick="tap('4')"><text class="keyText">4</text></div>
+        <div class="key" onclick="tap('5')"><text class="keyText">5</text></div>
+        <div class="key" onclick="tap('6')"><text class="keyText">6</text></div>
+      </div>
+      <div class="prow">
+        <div class="key" onclick="tap('7')"><text class="keyText">7</text></div>
+        <div class="key" onclick="tap('8')"><text class="keyText">8</text></div>
+        <div class="key" onclick="tap('9')"><text class="keyText">9</text></div>
+      </div>
+      <div class="prow">
+        <div class="key soft" onclick="del()"><text class="keyText">←</text></div>
+        <div class="key" onclick="tap('0')"><text class="keyText">0</text></div>
+        <div class="key primary" onclick="confirm()"><text class="keyText">确定</text></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="unbind" onclick="unbind"><text class="unbindText">解除绑定</text></div>
+      <text class="version">便签 v2.0 · 输入短码后自动同步</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page { width: 100%; flex: 1; flex-direction: column; background-color: #08090c; padding: 14px 16px; }
+  .topbar { width: 100%; flex-direction: row; align-items: center; }
+  .back {
+    width: 40px; height: 40px; border-radius: 20px; background-color: #1b1e25;
+    justify-content: center; align-items: center; margin-right: 12px;
+  }
+  .backText { font-size: 30px; color: #ffffff; }
+  .title { font-size: 28px; color: #ffffff; font-weight: 700; }
+
+  .state {
+    width: 100%; flex-direction: column; padding: 12px 14px; margin-top: 10px;
+    border-radius: 14px; background-color: #161920;
+  }
+  .stateTitle { font-size: 23px; color: #f2f4f8; }
+  .stateSub { font-size: 17px; color: #8b93a2; margin-top: 4px; }
+
+  .codebox {
+    width: 100%; height: 54px; border-radius: 12px; margin-top: 10px;
+    background-color: #101319; justify-content: center; align-items: center;
+  }
+  .codeText { font-size: 26px; color: #7aa5f5; letter-spacing: 2px; }
+  .msg { width: 100%; font-size: 17px; color: #c58b8b; text-align: center; height: 24px; }
+
+  .pad { width: 100%; flex-direction: column; margin-top: 2px; }
+  .prow { width: 100%; flex-direction: row; justify-content: space-between; margin-bottom: 6px; }
+  .key {
+    width: 96px; height: 44px; border-radius: 12px; background-color: #1b1f27;
+    justify-content: center; align-items: center;
+  }
+  .key.soft { background-color: #232833; }
+  .key.primary { background-color: #3b6fe0; }
+  .keyText { font-size: 24px; color: #ffffff; }
+
+  .foot { width: 100%; flex-direction: column; align-items: center; margin-top: 6px; }
+  .unbind {
+    width: 100%; height: 40px; border-radius: 10px; background-color: #1b1e25;
+    justify-content: center; align-items: center;
+  }
+  .unbindText { font-size: 19px; color: #d98a8a; }
+  .version { font-size: 15px; color: #5c6472; margin-top: 6px; }
+</style>
+
+<script>
+  import router from '@system.router'
+  import sb from '../../common/supabase.js'
+
+  export default {
+    private: {
+      code: '',
+      bound: false,
+      msg: '',
+      busy: false
+    },
+    computed: {
+      codeDisplay() {
+        const c = this.code || ''
+        let s = ''
+        for (let i = 0; i < 8; i++) s += (c.charAt(i) || '_') + ' '
+        return s.trim()
+      }
+    },
+    async onReady() {
+      this.bound = await sb.hasToken()
+    },
+    onDestroy() { this.busy = false },
+    tap(n) {
+      if (this.code.length >= 8) return
+      this.code = this.code + n
+      this.msg = ''
+    },
+    del() { this.code = this.code.slice(0, -1) },
+    async confirm() {
+      if (this.busy) return
+      if (this.code.length !== 8) { this.msg = '请输入 8 位数字'; return }
+      this.busy = true
+      this.msg = '绑定中…'
+      try {
+        await sb.bind(this.code)
+        this.bound = true
+        this.msg = '绑定成功，正在同步'
+        this.code = ''
+        setTimeout(() => { router.back() }, 700)
+      } catch (e) {
+        this.msg = '绑定失败：短码无效或网络不通'
+        this.busy = false
+      }
+    },
+    async unbind() {
+      await sb.unbind()
+      this.bound = false
+      this.code = ''
+      this.msg = '已解除绑定，可重新输入短码'
+    },
+    goBack() { router.back() }
+  }
+</script>

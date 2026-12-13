@@ -1,0 +1,7 @@
+{
+  "url": "https://YOUR-PROJECT.supabase.co",
+  "anonKey": "YOUR-ANON-KEY",
+  "email": "mynote@local.dev",
+  "password": "YOUR-STRONG-PASSWORD",
+  "deviceId": "windows-pc"
+}

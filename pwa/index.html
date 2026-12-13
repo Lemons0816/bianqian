@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="待办清单" />
+  <meta name="theme-color" content="#4a90d9" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>待办清单</title>
+</head>
+<body>
+  <!-- 登录视图 -->
+  <div id="login" class="login hidden">
+    <div class="login-card">
+      <div class="login-logo">☁️</div>
+      <h1>待办清单</h1>
+      <p class="login-sub">用与电脑 / 手环相同的账号登录，共用同一份待办清单</p>
+      <input id="email" type="email" placeholder="邮箱" autocomplete="username" />
+      <input id="password" type="password" placeholder="密码" autocomplete="current-password" />
+      <button id="loginBtn">登录</button>
+      <p id="loginErr" class="login-err"></p>
+    </div>
+  </div>
+
+  <!-- 主视图 -->
+  <div id="app" class="app hidden">
+    <nav class="side-rail">
+      <button class="rail-item on" data-view="todo" title="清单">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </button>
+      <button class="rail-item" data-view="pomo" title="番茄钟">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+      </button>
+      <button class="rail-item" data-view="cal" title="日历">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      </button>
+      <button class="rail-item" data-view="note" title="便签">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+      </button>
+      <button class="rail-item" data-rail="device" title="设备管理">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 9v3l2 1"/><path d="M9 2h6M9 22h6"/></svg>
+      </button>
+      <button class="rail-item" data-rail="appearance" title="外观">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>
+      </button>
+      <button class="rail-item" data-rail="account" title="账号中心">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </button>
+      <button class="rail-item" data-rail="about" title="关于">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      </button>
+      <button class="rail-item rail-dark" id="railDark" title="深色模式">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </nav>
+
+    <!-- 清单分组栏 -->
+    <aside id="groupPane" class="group-pane">
+      <div class="gp-section">智能清单</div>
+      <button class="gp-item on" data-group="today">今天 <em id="gpToday">0</em></button>
+      <button class="gp-item" data-group="week">最近 7 天 <em id="gpWeek">0</em></button>
+      <button class="gp-item" data-group="done">已完成 <em id="gpDone">0</em></button>
+      <button class="gp-item" data-group="all">全部 <em id="gpAll">0</em></button>
+    </aside>
+
+    <!-- 番茄钟栏 -->
+    <aside id="pomoPane" class="group-pane hidden">
+      <div class="gp-section">计时模式</div>
+      <button class="gp-item on" data-pomo="25">番茄钟 <em>25</em></button>
+      <button class="gp-item" data-pomo="5">短休息 <em>5</em></button>
+      <div class="gp-custom">
+        <input id="pomoCustomMin" type="number" min="1" max="180" value="25" inputmode="numeric" aria-label="自定义分钟" />
+        <span>分钟</span>
+        <button id="pomoCustomApply">应用</button>
+      </div>
+      <div class="gp-section gp-gap">统计</div>
+      <div class="gp-stat"><span>今日专注</span><b id="pomoToday">0 min</b></div>
+      <div class="gp-stat"><span>历史专注</span><b id="pomoHist">0 min</b></div>
+    </aside>
+
+    <!-- 日历栏 -->
+    <aside id="calPane" class="group-pane hidden">
+      <div class="gp-section">日历</div>
+      <button class="gp-item on" data-calg="today">今天 <em id="calgToday">0</em></button>
+      <button class="gp-item" data-calg="upcoming">即将到来 <em id="calgUp">0</em></button>
+      <button class="gp-item" data-calg="all">全部事件 <em id="calgAll">0</em></button>
+    </aside>
+
+    <!-- 便签栏 -->
+    <aside id="notePane" class="group-pane hidden">
+      <div class="gp-section">便签列表</div>
+      <div id="noteSideList" class="note-side"></div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div id="appTitle" class="title">待办清单</div>
+        <div id="status" class="status" title="同步状态">●</div>
+        <button id="refreshBtn" class="topbtn ghost round" title="刷新同步">⟳</button>
+        <button id="accountBtn" class="topbtn avatar" title="账号中心">L</button>
+      </header>
+
+      <!-- 清单 -->
+      <div id="viewTodo" class="view">
+        <div class="progress">
+          <div id="bar" class="progress-bar"></div>
+        </div>
+        <ul id="list" class="list"></ul>
+        <div class="add-row">
+          <input id="newText" type="text" placeholder="快速添加（回车），或点 ＋ 设置优先级 / 日期" maxlength="200" enterkeyhint="done" />
+          <button id="addBtn" title="新建待办：名称 / 优先级 / 截止日期" aria-label="新建待办：名称 / 优先级 / 截止日期">＋</button>
+        </div>
+      </div>
+
+      <!-- 番茄钟 -->
+      <div id="viewPomo" class="view hidden">
+        <div class="pomo-wrap">
+          <div id="pomoRing" class="pomo-ring">
+            <div class="pomo-inner">
+              <div id="pomoTime" class="pomo-time">25:00</div>
+              <div id="pomoLabel" class="pomo-label">专注 25 分钟</div>
+              <div id="pomoLast" class="pomo-last"></div>
+            </div>
+          </div>
+          <div class="pomo-btns">
+            <button id="pomoStart" class="pomo-btn primary">开始</button>
+            <button id="pomoReset" class="pomo-btn">重置</button>
+            <button id="pomoFull" class="pomo-btn" title="全屏专注">全屏</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 全屏专注层：覆盖整个屏幕，隐藏侧栏与顶栏 -->
+      <div id="pomoFullView" class="pomo-full hidden">
+        <button id="pomoFullExit" class="pomo-full-exit" title="退出全屏 (Esc)">✕</button>
+        <div class="pomo-full-body">
+          <div id="pomoFullRing" class="pomo-full-ring">
+            <div class="pomo-full-inner">
+              <div id="pomoFullTime" class="pomo-full-time">25:00</div>
+              <div id="pomoFullLabel" class="pomo-full-label">专注 25 分钟</div>
+              <div id="pomoFullLast" class="pomo-last"></div>
+            </div>
+          </div>
+          <div class="pomo-full-controls">
+            <button id="pomoFullStart" class="pomo-btn primary">开始</button>
+            <button id="pomoFullReset" class="pomo-btn">重置</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日历 -->
+      <div id="viewCal" class="view hidden">
+        <div class="cal-wrap">
+          <div class="cal-head">
+            <button id="calPrev" class="cal-nav">‹</button>
+            <div id="calTitle" class="cal-title"></div>
+            <button id="calNext" class="cal-nav">›</button>
+            <button id="calToday" class="cal-today">今天</button>
+          </div>
+          <div class="cal-week">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div id="calGrid" class="cal-grid"></div>
+        </div>
+        <div class="cal-event">
+          <div id="calDayTitle" class="cal-day-title"></div>
+          <div class="cal-add">
+            <input id="calInput" type="text" placeholder="新增事件名称" maxlength="50" />
+            <button id="calAdd" class="cal-add-btn">添加</button>
+          </div>
+          <div id="calList" class="cal-list"></div>
+        </div>
+      </div>
+
+      <!-- 便签 -->
+      <div id="viewNote" class="view hidden">
+        <div class="note-wrap">
+          <div class="note-toolbar">
+            <button id="noteNew" class="note-new">＋ 新建便签</button>
+          </div>
+          <div id="noteList" class="note-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手环绑定：生成 8 位短码 -->
+  <div id="bindView" class="bind-view hidden">
+    <div class="bind-card">
+      <h2>绑定手环</h2>
+      <p class="bind-sub">在手环「设置 → 云端账号」里输入下面 8 位数字</p>
+      <div class="bind-status">
+        <span>当前共 <b id="bindCount">0</b> 台设备</span>
+        <button id="bindDevices" class="bind-link">管理 ›</button>
+      </div>
+      <div id="bindCode" class="bind-code">---- ----</div>
+      <p id="bindTimer" class="bind-timer">5 分钟内有效 · 绑定后自动跟随当前账号</p>
+      <div class="bind-btns">
+        <button id="bindRefresh" class="btn-secondary wide">重新生成</button>
+      </div>
+      <button id="bindClose" class="btn-primary">完成</button>
+      <p id="bindErr" class="bind-err"></p>
+    </div>
+  </div>
+
+  <!-- 已绑定设备管理 -->
+  <div id="deviceView" class="bind-view hidden">
+    <div class="bind-card">
+      <h2>已绑定设备</h2>
+      <p class="bind-sub">点标签筛选 · 重命名可自定义名称</p>
+      <div id="deviceFilter" class="device-filter"></div>
+      <div id="deviceList" class="device-list"></div>
+      <button id="deviceUnbindAll" class="btn-secondary wide">解绑全部设备</button>
+      <button id="deviceClose" class="btn-primary">完成</button>
+      <p id="deviceErr" class="bind-err"></p>
+    </div>
+  </div>
+
+  <!-- 新建待办（名称 / 优先级 / 截止日期） -->
+  <div id="newTodoView" class="bind-view hidden">
+    <div class="bind-card">
+      <h2>新建待办</h2>
+      <input id="ntTitle" class="acc-input" type="text" placeholder="名称，如 买牛奶" maxlength="50" />
+      <div class="nt-label">优先级</div>
+      <div class="nt-seg" id="ntPrio">
+        <button data-p="0" class="on">低</button>
+        <button data-p="1">中</button>
+        <button data-p="2">高</button>
+      </div>
+      <div class="nt-label">截止日期</div>
+      <div class="nt-seg" id="ntDue">
+        <button data-d="0" class="on">无</button>
+        <button data-d="1">今天</button>
+        <button data-d="2">明天</button>
+        <button data-d="3">3天</button>
+        <button data-d="4">一周</button>
+      </div>
+      <div class="bind-btns nt-btns">
+        <button id="ntCancel" class="btn-secondary">取消</button>
+        <button id="ntSave" class="btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 账号中心 -->
+  <div id="accountView" class="acc-view hidden">
+    <div class="acc-shell">
+      <aside class="acc-side">
+        <div class="acc-me">
+          <div id="accAvatarSide" class="acc-avatar">L</div>
+          <div class="acc-me-text">
+            <div id="accNameSide" class="acc-name">—</div>
+            <div id="accMailSide" class="acc-mail">—</div>
+          </div>
+        </div>
+        <nav id="accNav" class="acc-nav">
+          <button class="on" data-panel="home">概览</button>
+          <button data-panel="profile">账号资料</button>
+          <button data-panel="privacy">数据与隐私</button>
+          <button data-panel="security">安全性</button>
+          <button data-panel="device">设备与同步</button>
+          <button data-panel="appearance">外观</button>
+          <button data-panel="about">关于</button>
+        </nav>
+        <button id="accLogout" class="acc-logout">← 退出登录</button>
+      </aside>
+
+      <main class="acc-main">
+        <button id="accClose" class="acc-close">‹ 返回清单</button>
+
+        <section class="acc-panel" data-panel="home">
+          <div class="acc-hero">
+            <div id="accHeroAvatar" class="acc-hero-avatar">L</div>
+            <div class="acc-hero-info">
+              <div id="accHeroName" class="acc-hero-name">—</div>
+              <div id="accHeroMail" class="acc-hero-mail">—</div>
+              <div id="accHeroJoin" class="acc-hero-join">加入于 —</div>
+            </div>
+          </div>
+          <div class="acc-stats">
+            <div class="acc-stat"><b id="stTodo">0</b><span>未完成</span></div>
+            <div class="acc-stat"><b id="stDone">0</b><span>已完成</span></div>
+            <div class="acc-stat"><b id="stRate">0%</b><span>完成率</span></div>
+          </div>
+          <div class="acc-block acc-trend-block">
+            <div class="acc-block-title">近 7 天完成趋势</div>
+            <div id="trend" class="acc-trend"></div>
+          </div>
+          <div class="acc-quick">
+            <button class="acc-q" data-goto="device"><span>⌚</span><em>设备与同步</em></button>
+            <button class="acc-q" data-goto="appearance"><span>🎨</span><em>外观</em></button>
+            <button class="acc-q" data-goto="about"><span>ℹ️</span><em>关于</em></button>
+          </div>
+        </section>
+
+        <section class="acc-panel hidden" data-panel="profile">
+          <div class="acc-block">
+            <div class="acc-block-title">头像</div>
+            <div class="acc-profile-row">
+              <div id="accProfileAvatar" class="acc-hero-avatar">L</div>
+              <div class="acc-profile-col">
+                <div class="acc-profile-tip">默认显示账号首字母、底色跟随主题色；也可上传一张图片（保存在本机）。</div>
+                <div class="acc-btn-row acc-avatar-btns">
+                  <button id="avatarPick" class="acc-btn primary">更换头像</button>
+                  <button id="avatarClear" class="acc-btn">恢复默认</button>
+                </div>
+                <input type="file" id="avatarInput" accept="image/*" style="display:none" />
+                <p id="avatarMsg" class="acc-hint acc-msg"></p>
+              </div>
+            </div>
+          </div>
+          <div class="acc-block">
+            <div class="acc-block-title">基本资料</div>
+            <div class="acc-kv"><span>用户名</span><b id="pfName">—</b></div>
+            <div class="acc-kv"><span>邮箱</span><b id="pfMail">—</b></div>
+            <div class="acc-kv"><span>账号 ID</span><b id="pfId">—</b></div>
+            <div class="acc-kv"><span>加入时间</span><b id="pfJoin">—</b></div>
+          </div>
+        </section>
+
+        <section class="acc-panel hidden" data-panel="device">
+          <div class="acc-block">
+            <div class="acc-block-title">同步状态</div>
+            <div class="acc-kv"><span>云端连接</span><b id="devStatus">—</b></div>
+            <div class="acc-kv"><span>待办总数</span><b id="devTotal">—</b></div>
+          </div>
+          <div class="acc-block">
+            <div class="acc-block-title">手环绑定</div>
+            <p class="acc-hint">在手环「设置 → 云端账号」输入 8 位码即可绑定，绑定后自动跟随本账号。</p>
+            <div class="acc-btn-row">
+              <button id="accBindBtn" class="acc-btn primary">生成绑定码</button>
+              <button id="accDevicesBtn" class="acc-btn">已绑定设备</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="acc-panel hidden" data-panel="privacy">
+          <div class="acc-block">
+            <div class="acc-block-title">你的数据</div>
+            <div class="acc-kv"><span>清单任务</span><b id="pvTotal">—</b></div>
+            <div class="acc-kv"><span>已完成</span><b id="pvDone">—</b></div>
+            <div class="acc-kv"><span>未完成</span><b id="pvTodo">—</b></div>
+          </div>
+          <div class="acc-block">
+            <div class="acc-block-title">本机数据</div>
+            <p class="acc-hint">只清理这台设备的缓存与外观偏好，不会删除云端清单。</p>
+            <button id="clearLocal" class="acc-btn">清除本机缓存</button>
+            <p id="privacyMsg" class="acc-hint acc-msg"></p>
+          </div>
+          <div class="acc-block danger">
+            <div class="acc-block-title danger-title">危险区</div>
+            <p class="acc-hint">解除全部已登记的设备，手环需要重新输入绑定码。</p>
+            <button id="dangerUnbind" class="acc-btn danger-btn">解绑全部设备</button>
+          </div>
+        </section>
+
+        <section class="acc-panel hidden" data-panel="security">
+          <div class="acc-block">
+            <div class="acc-block-title">修改密码</div>
+            <input id="pwNew" class="acc-input" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password" />
+            <input id="pwNew2" class="acc-input" type="password" placeholder="再输一次" autocomplete="new-password" />
+            <button id="pwSave" class="acc-btn primary">保存新密码</button>
+            <p id="secMsg" class="acc-hint acc-msg"></p>
+          </div>
+          <div class="acc-block">
+            <div class="acc-block-title">已绑定设备</div>
+            <p class="acc-hint">查看并管理已登录或绑定到当前账号的设备。</p>
+            <button id="secDevices" class="acc-btn">管理设备</button>
+          </div>
+        </section>
+
+        <section class="acc-panel hidden" data-panel="appearance">
+          <div class="acc-block">
+            <div class="acc-block-title">主题</div>
+            <div class="acc-kv"><span>深色模式</span><button id="themeToggle" class="acc-toggle">关闭</button></div>
+          </div>
+          <div class="acc-block">
+            <div class="acc-block-title">主题色</div>
+            <p class="acc-hint">选一个主色，按钮、进度条、头像底色都会跟着变。</p>
+            <div id="themeColors" class="acc-colors"></div>
+          </div>
+        </section>
+
+        <section class="acc-panel hidden" data-panel="about">
+          <div class="acc-about">
+            <div class="acc-logo">清</div>
+            <div class="acc-about-name">待办清单 · 云端同步</div>
+            <div class="acc-about-ver">v2.0</div>
+            <p class="acc-hint">手机网页 / 电脑桌面 / 小米手环，三端同步的轻量待办。</p>
+            <div class="acc-kv"><span>开发</span><b>Lemons0816</b></div>
+            <div class="acc-kv"><span>同步</span><b>Supabase</b></div>
+            <div class="acc-kv"><span>手环</span><b>小米手环 9 Pro</b></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="./vendor/supabase.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+  <script src="./pomo-sync.js"></script>
+  <script src="./modules.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "module": "CommonJS",
+    "target": "ES2020",
+    "moduleResolution": "node",
+    "allowJs": true,
+    "checkJs": false,
+    "lib": ["ES2020", "DOM"],
+    "baseUrl": ".",
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "exclude": [
+    "node_modules",
+    "dist-rebuild-1.1.3",
+    "_old_versions",
+    "pwa",
+    "vela-bianqian",
+    "asar_v111",
+    ".workbuddy"
+  ]
+}
